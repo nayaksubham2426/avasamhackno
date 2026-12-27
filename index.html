@@ -173,11 +173,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=7"></script>
-  <script src="assets/js/lexicon-data.js?v=7"></script>
-  <script src="assets/js/nlp-isl.js?v=7"></script>
-  <script src="assets/js/audio-arbiter.js?v=7"></script>
-  <script src="assets/js/avatar-engine.js?v=7"></script>
+  <script src="assets/js/animations-fallback.js?v=8"></script>
+  <script src="assets/js/lexicon-data.js?v=8"></script>
+  <script src="assets/js/nlp-isl.js?v=8"></script>
+  <script src="assets/js/audio-arbiter.js?v=8"></script>
+  <script src="assets/js/avatar-engine.js?v=8"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -285,7 +285,7 @@
       let whisperHintShown = false;
 
       function getSelectedLang() {
-        return micLang.value === "or-IN" ? "or" : (micLang.value === "hi-IN" ? "hi" : "auto");
+        return micLang.value === "or-IN" ? "or" : (micLang.value === "hi-IN" ? "hi" : "en");
       }
 
       function flushLiveChunk(chunkText) {
