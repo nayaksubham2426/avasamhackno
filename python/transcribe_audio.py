@@ -20,7 +20,7 @@ _STOP_HALLUCINATIONS = {
 
 
 def resolve_lang(raw_lang: str) -> str:
-    return "hi" if (raw_lang or "en").strip().lower().split("-")[0] == "hi" else "en"
+    return "hi" if (raw_lang or "en").strip().lower().split("-")[0] in ("hi", "or") else "en"
 
 
 def _has_repetition_loop(text: str) -> bool:

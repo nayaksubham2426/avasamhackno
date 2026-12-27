@@ -132,10 +132,10 @@
     "करूंगा", "करूंगी", "करूँगा", "करूँगी", "करेंगे", "करेगा", "करेगी", "करोगे", "करना", "करने", "करो", "करता", "करती", "करते",
     "पास", "लगी", "लगा", "लगे", "सब", "कुछ", "कोई", "बहुत", "थोड़ा", "तो", "ने",
     "का", "की", "के", "को", "में", "से", "पे", "पर", "भी", "और", "यह", "वह", "एक", "जी",
-    "achhi", "achi", "achanti", "achhanti", "thila", "thili", "thile", "ku", "re", "ru",
+    "achhi", "achi", "achh", "achha", "achanti", "achhanti", "achhnti", "thila", "thili", "thile", "ku", "re", "ru",
     "pai", "pain", "ebam", "o", "gote", "se", "eha", "hela", "hei", "heigala", "heichi",
     "hauchhi", "hauchi", "karuchi", "karuchhi", "kariba", "kari", "karila", "karili",
-    "laguchi", "lagila", "kichhi", "kichi", "tike", "bhi", "ta", "ti", "te", "katha",
+    "laguchi", "laguchhi", "lagila", "kete", "kichhi", "kichi", "tike", "bhi", "ta", "ti", "te", "katha",
     "pakhare", "pakhaku", "kouthi", "kauthi", "puni", "auri", "kintu", "tahele", "madhya", "matra",
     "pass", "samne", "wapas", "kiske", "lene", "lena", "de", "lo", "andar", "bahar",
     "kripya", "thodi", "baat", "pehle", "baad", "bana", "banane", "dikhane", "dikhana",
@@ -143,7 +143,7 @@
     "see", "saw", "seen", "near", "outside", "inside", "can", "feeling", "feel", "felt",
     "meet", "met", "behind", "front", "beside", "toward", "towards", "away", "back", "together", "alone",
     "ଅଛି", "ଅଛନ୍ତି", "ଅଛ", "ଥିଲା", "ଥିଲି", "ଥିଲେ", "ରେ", "କୁ", "ରୁ", "ପାଇଁ", "ଏବଂ", "ଓ",
-    "ଗୋଟେ", "ସେ", "ଏହା", "ହେଲା", "ହୋଇ", "କିଛି", "ସବୁ", "ଟିକେ", "ବହୁତ", "ଲାଗୁଛି", "ଲାଗିଲା", "ପାଖକୁ", "ପାଖରେ", "ନିକଟକୁ",
+    "ଗୋଟେ", "ସେ", "ଏହା", "ହେଲା", "ହୋଇ", "କିଛି", "ସବୁ", "ଟିକେ", "ବହୁତ", "ଲାଗୁଛି", "ଲାଗିଲା", "କେତେ", "ପାଖକୁ", "ପାଖରେ", "ନିକଟକୁ",
     "କରିବି", "କରିବୁ", "କରିବେ", "କରୁଛି", "କରିଛି", "କରିବା", "କରି",
   ]);
 
@@ -581,6 +581,45 @@
             rawSeq.push({ type: mp.kind, term: mp.term, source: tok, lang: mp.lang, priority: 3, expression: SIGN_EXPRESSIONS[mp.term] || defaultExpr });
             i++;
             continue;
+          }
+        }
+
+        // Phonetic bridge for spoken Odia captured in Devanagari (e.g. hi-IN Chrome / Whisper "hi"):
+        // transliterate token -> lowercase Latin and re-check STOPWORDS, exact lexicon, MORPH_RULES, and fuzzy!
+        if (/[\u0900-\u097F]/.test(tok)) {
+          let rom = transliterateIndic(tok, DEVA_MAP, DEVA_CONS, DEVA_MATRA).toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (rom) {
+            if (STOPWORDS.has(rom) && !NEG_TERMS.has(rom.toUpperCase()) && !WH_TERMS.has(rom.toUpperCase()) && !TIME_TERMS.has(rom.toUpperCase())) {
+              i++;
+              continue;
+            }
+            if (singleMap.has(rom)) {
+              const info = singleMap.get(rom);
+              const avail = info.kind === "PHRASE" ? Boolean(phrases[info.term]) : Boolean(words[info.term]);
+              if (avail) {
+                rawSeq.push({ type: info.kind, term: info.term, source: tok, lang: "or", priority: 3, expression: SIGN_EXPRESSIONS[info.term] || defaultExpr });
+                i++;
+                continue;
+              }
+            }
+            const mpr = morphLookup(rom);
+            if (mpr) {
+              const avail = mpr.kind === "PHRASE" ? Boolean(phrases[mpr.term]) : Boolean(words[mpr.term]);
+              if (avail) {
+                rawSeq.push({ type: mpr.kind, term: mpr.term, source: tok, lang: "or", priority: 3, expression: SIGN_EXPRESSIONS[mpr.term] || defaultExpr });
+                i++;
+                continue;
+              }
+            }
+            const fzr = fuzzyLookup(rom, tables);
+            if (fzr) {
+              const avail = fzr.kind === "PHRASE" ? Boolean(phrases[fzr.term]) : Boolean(words[fzr.term]);
+              if (avail) {
+                rawSeq.push({ type: fzr.kind, term: fzr.term, source: tok, lang: "or", priority: 3, fuzzy: true, expression: SIGN_EXPRESSIONS[fzr.term] || defaultExpr });
+                i++;
+                continue;
+              }
+            }
           }
         }
 

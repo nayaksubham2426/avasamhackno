@@ -46,7 +46,7 @@ _STOP_HALLUCINATIONS = {
 
 def resolve_lang(raw_lang: str) -> str:
     code = (raw_lang or "en").strip().lower().split("-")[0]
-    if code == "hi":
+    if code in ("hi", "or"):
         return "hi"
     return "en"
 

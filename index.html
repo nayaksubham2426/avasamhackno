@@ -159,11 +159,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=11"></script>
-  <script src="assets/js/lexicon-data.js?v=11"></script>
-  <script src="assets/js/nlp-isl.js?v=11"></script>
-  <script src="assets/js/audio-arbiter.js?v=11"></script>
-  <script src="assets/js/avatar-engine.js?v=11"></script>
+  <script src="assets/js/animations-fallback.js?v=12"></script>
+  <script src="assets/js/lexicon-data.js?v=12"></script>
+  <script src="assets/js/nlp-isl.js?v=12"></script>
+  <script src="assets/js/audio-arbiter.js?v=12"></script>
+  <script src="assets/js/avatar-engine.js?v=12"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -353,6 +353,18 @@
             micState.textContent = "Blocked";
             micState.className = "badge bg-danger";
             audioStatus.textContent = "Microphone permission blocked in browser.";
+          } else if (ev.error === "language-not-supported") {
+            // Chrome desktop often lacks or-IN — auto-switch to hi-IN phonetic capture,
+            // which our Devanagari-to-Odia NLP bridge maps straight to Odia ISL signs!
+            if (recognition.lang === "or-IN") {
+              recognition.lang = "hi-IN";
+              audioStatus.textContent = "Browser lacks native or-IN — using Hindi phonetic mode for Odia.";
+              setTimeout(() => {
+                if (micActive && micEngine === "web") {
+                  try { recognition.start(); } catch (_) {}
+                }
+              }, 200);
+            }
           } else if (ev.error === "network") {
             switchToOfflineWhisper("No internet detected — switched seamlessly to offline Whisper mic.");
           }
