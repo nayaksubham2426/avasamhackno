@@ -138,10 +138,6 @@
       this.statusEl.textContent = "Initializing 3D viewer…";
       this.container.appendChild(this.statusEl);
 
-      this.captionEl = document.createElement("div");
-      this.captionEl.className = "avatar-overlay-caption";
-      this.container.appendChild(this.captionEl);
-
       const width = this.container.clientWidth || 720;
       const height = this.container.clientHeight || 520;
 

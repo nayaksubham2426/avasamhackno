@@ -95,23 +95,6 @@ body {
   z-index: 5;
 }
 
-.avatar-overlay-caption {
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(11, 22, 72, 0.85);
-  color: #fff;
-  padding: 7px 18px;
-  border-radius: 24px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  max-width: 90%;
-  text-align: center;
-  z-index: 5;
-  display: none;
-}
-
 .panel-card {
   background: #ffffff;
   border: 1px solid #dbe4ee;

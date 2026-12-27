@@ -48,20 +48,6 @@
       pointer-events: none;
       z-index: 5;
     }
-    .avatar-overlay-caption {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(11, 22, 72, 0.86);
-      color: #fff;
-      padding: 7px 18px;
-      border-radius: 24px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      z-index: 5;
-      display: none;
-    }
     .letter-btn {
       background: #1649c6;
       color: #fff;
@@ -173,11 +159,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=10"></script>
-  <script src="assets/js/lexicon-data.js?v=10"></script>
-  <script src="assets/js/nlp-isl.js?v=10"></script>
-  <script src="assets/js/audio-arbiter.js?v=10"></script>
-  <script src="assets/js/avatar-engine.js?v=10"></script>
+  <script src="assets/js/animations-fallback.js?v=11"></script>
+  <script src="assets/js/lexicon-data.js?v=11"></script>
+  <script src="assets/js/nlp-isl.js?v=11"></script>
+  <script src="assets/js/audio-arbiter.js?v=11"></script>
+  <script src="assets/js/avatar-engine.js?v=11"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
