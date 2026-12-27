@@ -173,11 +173,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=8"></script>
-  <script src="assets/js/lexicon-data.js?v=8"></script>
-  <script src="assets/js/nlp-isl.js?v=8"></script>
-  <script src="assets/js/audio-arbiter.js?v=8"></script>
-  <script src="assets/js/avatar-engine.js?v=8"></script>
+  <script src="assets/js/animations-fallback.js?v=9"></script>
+  <script src="assets/js/lexicon-data.js?v=9"></script>
+  <script src="assets/js/nlp-isl.js?v=9"></script>
+  <script src="assets/js/audio-arbiter.js?v=9"></script>
+  <script src="assets/js/avatar-engine.js?v=9"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -263,9 +263,10 @@
         document.getElementById("pauseVal").textContent = engine.pause;
       });
 
-      // 100% Offline Microphone + Internal Tab Audio Engine
-      // Both External Mic and Internal YouTube/Tab Audio run through local Whisper (127.0.0.1:8765 via api/transcribe.php).
-      // Zero internet / zero Google cloud dependency!
+      // Smart Hybrid Microphone + Echo-Free Internal Tab Audio
+      //   - ONLINE:  uses crisp real-time Web Speech API (en-IN / hi-IN / or-IN) for highest accuracy in EN/HI/OR.
+      //   - OFFLINE: automatically falls back to local anti-loop Whisper (127.0.0.1:8765) with zero error popup!
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const micState = document.getElementById("micState");
       const micLang = document.getElementById("micLang");
       const speechBox = document.getElementById("speechText");
@@ -275,7 +276,14 @@
       const btnShareAudio = document.getElementById("btnShareAudio");
       const btnPauseAudio = document.getElementById("btnPauseAudio");
 
+      let recognition = null;
       let micActive = false;
+      let micEngine = "none"; // "web" (online accurate) | "whisper" (offline local)
+      let committedTranscript = "";
+      let interimTimer = null;
+      let lastInterim = "";
+      let autoFlushedChunk = "";
+
       let micQueue = [];
       let micBusy = false;
       let lastMicText = "";
@@ -313,6 +321,122 @@
         }
       }
 
+      // --- Online Real-Time SpeechRecognition (best accuracy for EN / HI / OR) ---
+      async function switchToOfflineWhisper(reasonMsg) {
+        if (!micActive || micEngine === "whisper") return;
+        micEngine = "whisper";
+        if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+        lastInterim = "";
+        autoFlushedChunk = "";
+        if (recognition) { try { recognition.stop(); } catch (_) {} }
+        if (!arbiter) {
+          audioStatus.textContent = "Offline audio engine unavailable.";
+          return;
+        }
+        const r = await arbiter.startExternalMic();
+        if (r.ok) {
+          micState.textContent = "Offline";
+          micState.className = "badge bg-info text-dark";
+          audioStatus.textContent = reasonMsg || "Offline mic active (local Whisper). Speak clearly.";
+        } else {
+          micActive = false;
+          micEngine = "none";
+          micState.textContent = "Blocked";
+          micState.className = "badge bg-danger";
+          audioStatus.textContent = "Mic error: " + (r.error || "Permission denied.");
+        }
+      }
+
+      if (SR) {
+        recognition = new SR();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 3;
+        recognition.lang = micLang.value || "en-IN";
+
+        recognition.onstart = () => {
+          if (micEngine === "web") {
+            micState.textContent = "Live";
+            micState.className = "badge bg-success";
+          }
+        };
+        recognition.onerror = (ev) => {
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            micActive = false;
+            micEngine = "none";
+            micState.textContent = "Blocked";
+            micState.className = "badge bg-danger";
+            audioStatus.textContent = "Microphone permission blocked in browser.";
+          } else if (ev.error === "network") {
+            // Internet dropped or unavailable -> automatically switch to local offline Whisper!
+            switchToOfflineWhisper("No internet detected — switched seamlessly to offline Whisper mic.");
+          }
+        };
+        recognition.onend = () => {
+          if (micActive && micEngine === "web") {
+            setTimeout(() => {
+              if (!micActive || micEngine !== "web") return;
+              try { recognition.start(); } catch (_) {}
+            }, 180);
+          } else if (!micActive && !micBusy) {
+            micState.textContent = "Off";
+            micState.className = "badge bg-secondary";
+          }
+        };
+        recognition.onresult = (event) => {
+          if (micEngine !== "web") return;
+          let newlyFinal = "";
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const best = (res[0] && res[0].transcript) || "";
+            if (res.isFinal) newlyFinal += best + " ";
+            else interim += best + " ";
+          }
+          if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+          if (newlyFinal.trim()) {
+            let delta = newlyFinal.trim();
+            if (autoFlushedChunk && delta.toLowerCase().startsWith(autoFlushedChunk.toLowerCase())) {
+              delta = delta.slice(autoFlushedChunk.length).trim();
+              autoFlushedChunk = "";
+            }
+            if (delta) {
+              committedTranscript = (committedTranscript + " " + delta).trim();
+              flushLiveChunk(delta);
+            }
+            speechBox.value = (committedTranscript + " " + interim.trim()).trim();
+            lastInterim = "";
+          } else if (interim.trim()) {
+            const cur = interim.trim();
+            speechBox.value = (committedTranscript + " " + cur).trim();
+            lastInterim = cur;
+            const pendingPart = (autoFlushedChunk && cur.toLowerCase().startsWith(autoFlushedChunk.toLowerCase()))
+              ? cur.slice(autoFlushedChunk.length).trim()
+              : cur;
+            const pWords = pendingPart ? pendingPart.split(/\s+/) : [];
+            if (pWords.length >= 3) {
+              const ready = pWords.slice(0, pWords.length - 1).join(" ");
+              autoFlushedChunk = (autoFlushedChunk ? autoFlushedChunk + " " : "") + ready;
+              committedTranscript = (committedTranscript + " " + ready).trim();
+              flushLiveChunk(ready);
+            }
+            interimTimer = setTimeout(() => {
+              if (!micActive || micEngine !== "web" || !lastInterim) return;
+              const chunk = lastInterim;
+              const rest = (autoFlushedChunk && chunk.toLowerCase().startsWith(autoFlushedChunk.toLowerCase()))
+                ? chunk.slice(autoFlushedChunk.length).trim()
+                : chunk;
+              if (!rest) return;
+              autoFlushedChunk = chunk;
+              committedTranscript = (committedTranscript + " " + rest).trim();
+              lastInterim = "";
+              flushLiveChunk(rest);
+            }, 700);
+          }
+        };
+      }
+
+      // --- Offline Local Whisper Mic Queue (used ONLY when offline / network fallback) ---
       async function pumpMicQueue() {
         if (micBusy || !micQueue.length) return;
         micBusy = true;
@@ -339,8 +463,6 @@
           } else if (data && data.available === false && !whisperHintShown) {
             whisperHintShown = true;
             audioStatus.textContent = "Start local Whisper: python python/whisper_server.py";
-          } else if (data && data.error) {
-            audioStatus.textContent = "Mic error: " + data.error;
           }
         } catch (_) {
           if (!whisperHintShown) {
@@ -350,8 +472,8 @@
         } finally {
           micBusy = false;
           if (micActive) {
-            micState.textContent = "Live";
-            micState.className = "badge bg-success";
+            micState.textContent = micEngine === "whisper" ? "Offline" : "Live";
+            micState.className = micEngine === "whisper" ? "badge bg-info text-dark" : "badge bg-success";
           } else {
             micState.textContent = "Off";
             micState.className = "badge bg-secondary";
@@ -422,12 +544,13 @@
                 btnShareAudio.innerHTML = '<i class="fa fa-volume-up me-1"></i> Share Audio';
                 setPauseButtonState(false, false);
               }
-              if (st.message && !whisperHintShown && !internalBusy && !micBusy) {
+              if (st.message && !whisperHintShown && !internalBusy && !micBusy && micEngine !== "web") {
                 audioStatus.textContent = st.message;
               }
             },
             onExternalChunk: (blob) => {
-              if (!micActive && !micBusy) return;
+              // Only send mic chunks to local Whisper when running in offline fallback mode!
+              if (micEngine !== "whisper" || (!micActive && !micBusy)) return;
               if (micQueue.length >= 2) micQueue.shift();
               micQueue.push(blob);
               pumpMicQueue();
@@ -442,7 +565,14 @@
         : null;
 
       micLang.addEventListener("change", () => {
-        audioStatus.textContent = "Language set: " + micLang.options[micLang.selectedIndex].text + " (offline Whisper)";
+        if (recognition) {
+          recognition.lang = micLang.value;
+          if (micActive && micEngine === "web") {
+            try { recognition.stop(); } catch (_) {}
+          }
+        }
+        audioStatus.textContent = "Language set: " + micLang.options[micLang.selectedIndex].text +
+          (micEngine === "whisper" ? " (offline Whisper)" : "");
       });
 
       btnShareAudio.addEventListener("click", async () => {
@@ -487,12 +617,8 @@
       });
 
       document.getElementById("btnMicOn").addEventListener("click", async () => {
-        if (!arbiter) {
-          audioStatus.textContent = "Audio engine unavailable in this browser.";
-          return;
-        }
         // Auto-pause internal tab audio so user's voice interrupts cleanly
-        if (arbiter.intRunning && !arbiter.intPaused) {
+        if (arbiter && arbiter.intRunning && !arbiter.intPaused) {
           internalQueue = [];
           arbiter.pauseInternalAudio();
           setPauseButtonState(true, true);
@@ -500,23 +626,36 @@
         whisperHintShown = false;
         lastMicText = "";
         micQueue = [];
-        const r = await arbiter.startExternalMic();
-        if (r.ok) {
-          micActive = true;
+        committedTranscript = speechBox.value.trim();
+        lastInterim = "";
+        autoFlushedChunk = "";
+        micActive = true;
+
+        // Prefer accurate online SpeechRecognition when internet is available;
+        // automatically fall back to local offline Whisper when offline!
+        if (recognition && navigator.onLine !== false) {
+          micEngine = "web";
+          recognition.lang = micLang.value || "en-IN";
           micState.textContent = "Live";
           micState.className = "badge bg-success";
-          audioStatus.textContent = "Offline mic active — speak in English, Hindi, or Odia (no internet needed).";
+          audioStatus.textContent = "Live mic active (" + micLang.options[micLang.selectedIndex].text + "). Auto-switches offline if internet drops.";
+          try { recognition.start(); } catch (_) {}
         } else {
-          micActive = false;
-          micState.textContent = "Blocked";
-          micState.className = "badge bg-danger";
-          audioStatus.textContent = "Mic error: " + (r.error || "Permission denied.");
+          micEngine = "none";
+          await switchToOfflineWhisper("Offline mic active (local Whisper). Speak clearly.");
         }
       });
 
       document.getElementById("btnMicOff").addEventListener("click", () => {
         micActive = false;
+        if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+        if (lastInterim.trim()) {
+          flushLiveChunk(lastInterim.trim());
+          lastInterim = "";
+        }
+        if (recognition) { try { recognition.stop(); } catch (_) {} }
         if (arbiter) arbiter.stopExternalMic();
+        micEngine = "none";
         if (!micBusy) {
           micState.textContent = "Off";
           micState.className = "badge bg-secondary";
@@ -525,6 +664,10 @@
       });
 
       document.getElementById("btnClear").addEventListener("click", () => {
+        committedTranscript = "";
+        lastInterim = "";
+        autoFlushedChunk = "";
+        if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
         micQueue = [];
         internalQueue = [];
         lastMicText = "";

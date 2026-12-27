@@ -3,17 +3,15 @@
 Persistent Local Whisper Transcription Server for Sambhav Avatar
 ----------------------------------------------------------------
 Keeps faster-whisper ("tiny", cpu, int8) warm in RAM on http://127.0.0.1:8765
-for 100% offline real-time mic & tab-audio signing.
+for offline fallback mic & real-time YouTube / tab-audio signing.
 
-Language & script safety:
-  - Never uses unconstrained auto-detect (which misclassifies short Indian-English
-    clips as Chinese/Arabic/Persian on Whisper tiny).
-  - "en" / "auto" -> locked to English ("en"), Latin characters only.
+Anti-hallucination & anti-loop safeguards:
+  - No initial_prompt (prevents Whisper tiny from parroting prompt words like "time"/"nahin").
+  - repetition_penalty=1.25 + compression_ratio_threshold=1.8 kills "par par par" loops.
+  - Strict foreign-script & repeated-word rejection.
+  - "en" / "auto" -> locked to English ("en"), Latin only.
   - "hi"          -> locked to Hindi ("hi"), Devanagari + Latin only.
-  - "or"          -> Whisper tiny has no native "or" code; uses "en" phonetic
-                     Latin transcription so it feeds directly into our 730+ Roman Odia
-                     lexicon forms without throwing errors or outputting garbage script.
-  - Filters low-confidence / high no_speech_prob hallucinations.
+  - "or"          -> Whisper tiny has no native "or" code; uses "en" phonetic Latin.
 """
 import json
 import os
@@ -34,50 +32,70 @@ _model = None
 _model_lock = threading.Lock()
 _transcribe_lock = threading.Lock()
 
-# Reject foreign-script hallucinations (Arabic/Persian/Urdu, CJK/Chinese/Japanese, Korean, Cyrillic, Thai, Hebrew, etc.)
 _BAD_SCRIPT_RE = re.compile(
     r"[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF"
     r"\u0E00-\u0E7F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF"
     r"\uFB50-\uFDFF\uFE70-\uFEFF]"
 )
 
-_EN_PROMPT = (
-    "Hello, namaste, good morning, good afternoon, thank you, sorry, welcome, bye, "
-    "food, home, hospital, doctor, school, college, university, time, wait, want, "
-    "understand, yes, no, correct, wrong, what is your name, how are you, are you fine."
-)
-_HI_PROMPT = (
-    "नमस्ते, हेलो, गुड मॉर्निंग, धन्यवाद, माफ कीजिए, स्वागत, खाना, घर, डॉक्टर, "
-    "अस्पताल, स्कूल, कॉलेज, समय, रुको, चाहिए, समझ, हाँ, नहीं, सही, गलत, क्या, कैसे।"
-)
+_STOP_HALLUCINATIONS = {
+    "", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching",
+    "thank you for watching", "thank you", "nahi", "nahin", "par", "time", "okay", "ok",
+}
 
 
-def resolve_lang(raw_lang: str):
+def resolve_lang(raw_lang: str) -> str:
     code = (raw_lang or "en").strip().lower().split("-")[0]
     if code == "hi":
-        return "hi", _HI_PROMPT
-    # Both "en", "auto", "", and "or" (unsupported in Whisper tiny) lock to "en"
-    # so output is ALWAYS clean Latin text (never Chinese/Arabic/Persian/error).
-    return "en", _EN_PROMPT
+        return "hi"
+    return "en"
+
+
+def _has_repetition_loop(text: str) -> bool:
+    words = [re.sub(r"[^\u0900-\u097Fa-zA-Z0-9]", "", w.lower()) for w in text.split()]
+    words = [w for w in words if w]
+    if len(words) >= 3:
+        # Reject if the same word repeats 3+ times total when dominant (e.g. "par par par", "nahin nahin nahin")
+        counts = {}
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+        top = max(counts.values())
+        if top >= 3 and top / len(words) >= 0.55:
+            return True
+        # Reject 2+ consecutive identical words when short
+        consec = 1
+        for i in range(1, len(words)):
+            if words[i] == words[i - 1]:
+                consec += 1
+                if consec >= 3:
+                    return True
+            else:
+                consec = 1
+    # Collapse simple double-word stutter ("time time" -> check below)
+    return False
 
 
 def sanitize_text(text: str, eff_lang: str) -> str:
-    if not text:
-        return ""
-    if _BAD_SCRIPT_RE.search(text):
+    if not text or _BAD_SCRIPT_RE.search(text):
         return ""
     if eff_lang == "en":
-        # Allow ASCII Latin, digits, spaces, and basic punctuation only
         cleaned = re.sub(r"[^A-Za-z0-9\s.,?!'\-:]", "", text)
     else:
-        # Allow Devanagari + Latin + digits + basic punctuation
         cleaned = re.sub(r"[^\u0900-\u097FA-Za-z0-9\s.,?!'\-:।]", "", text)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    # Drop classic empty-noise hallucinations
-    low = cleaned.lower().strip(".,!? ")
-    if low in {"", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching", "thank you for watching"}:
+    if _has_repetition_loop(cleaned):
         return ""
-    # Require at least 2 alphanumeric chars
+    # Collapse adjacent duplicate words ("time time" -> "time")
+    raw_words = cleaned.split()
+    dedup = []
+    for w in raw_words:
+        if dedup and dedup[-1].lower().strip(".,!?") == w.lower().strip(".,!?"):
+            continue
+        dedup.append(w)
+    cleaned = " ".join(dedup)
+    low = cleaned.lower().strip(".,!? ")
+    if low in _STOP_HALLUCINATIONS:
+        return ""
     if len(re.findall(r"[\u0900-\u097FA-Za-z0-9]", cleaned)) < 2:
         return ""
     return cleaned
@@ -121,12 +139,12 @@ def transcribe_file(audio_path: pathlib.Path, lang: str = "en"):
         return {"success": False, "available": True, "error": "Audio file missing"}
     try:
         t0 = time.time()
-        eff_lang, prompt = resolve_lang(lang)
+        eff_lang = resolve_lang(lang)
         audio = decode_audio_16k(audio_path)
-        if audio.size < 1600:
+        if audio.size < 3200:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": 0}
         peak = float(abs(audio).max()) if audio.size else 0.0
-        if peak < 0.015:
+        if peak < 0.025:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": int((time.time() - t0) * 1000)}
 
         model = get_model()
@@ -135,19 +153,21 @@ def transcribe_file(audio_path: pathlib.Path, lang: str = "en"):
                 audio,
                 language=eff_lang,
                 task="transcribe",
-                initial_prompt=prompt,
                 vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=250, speech_pad_ms=150),
+                vad_parameters=dict(min_silence_duration_ms=300, speech_pad_ms=150),
                 beam_size=1,
                 temperature=0.0,
+                repetition_penalty=1.25,
+                compression_ratio_threshold=1.8,
                 condition_on_previous_text=False,
-                no_speech_threshold=0.65,
+                no_speech_threshold=0.55,
             )
             parts = []
             for seg in segments:
                 nsp = getattr(seg, "no_speech_prob", 0.0) or 0.0
                 alp = getattr(seg, "avg_logprob", 0.0) or 0.0
-                if nsp > 0.65 or alp < -1.25:
+                cr = getattr(seg, "compression_ratio", 0.0) or 0.0
+                if nsp > 0.50 or alp < -0.95 or cr > 2.0:
                     continue
                 if seg.text and seg.text.strip():
                     parts.append(seg.text.strip())

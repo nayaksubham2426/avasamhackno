@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
 Local Whisper CLI Fallback for Sambhav Avatar (Offline EN / HI / Roman Odia)
-----------------------------------------------------------------------------
-Called by api/transcribe.php if python/whisper_server.py is not running.
 """
 import json
 import pathlib
@@ -15,22 +13,26 @@ _BAD_SCRIPT_RE = re.compile(
     r"\uFB50-\uFDFF\uFE70-\uFEFF]"
 )
 
-_EN_PROMPT = (
-    "Hello, namaste, good morning, good afternoon, thank you, sorry, welcome, bye, "
-    "food, home, hospital, doctor, school, college, university, time, wait, want, "
-    "understand, yes, no, correct, wrong, what is your name, how are you, are you fine."
-)
-_HI_PROMPT = (
-    "नमस्ते, हेलो, गुड मॉर्निंग, धन्यवाद, माफ कीजिए, स्वागत, खाना, घर, डॉक्टर, "
-    "अस्पताल, स्कूल, कॉलेज, समय, रुको, चाहिए, समझ, हाँ, नहीं, सही, गलत, क्या, कैसे।"
-)
+_STOP_HALLUCINATIONS = {
+    "", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching",
+    "thank you for watching", "thank you", "nahi", "nahin", "par", "time", "okay", "ok",
+}
 
 
-def resolve_lang(raw_lang: str):
-    code = (raw_lang or "en").strip().lower().split("-")[0]
-    if code == "hi":
-        return "hi", _HI_PROMPT
-    return "en", _EN_PROMPT
+def resolve_lang(raw_lang: str) -> str:
+    return "hi" if (raw_lang or "en").strip().lower().split("-")[0] == "hi" else "en"
+
+
+def _has_repetition_loop(text: str) -> bool:
+    words = [re.sub(r"[^\u0900-\u097Fa-zA-Z0-9]", "", w.lower()) for w in text.split()]
+    words = [w for w in words if w]
+    if len(words) >= 3:
+        counts = {}
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+        if max(counts.values()) >= 3 and max(counts.values()) / len(words) >= 0.55:
+            return True
+    return False
 
 
 def sanitize_text(text: str, eff_lang: str) -> str:
@@ -41,8 +43,15 @@ def sanitize_text(text: str, eff_lang: str) -> str:
     else:
         cleaned = re.sub(r"[^\u0900-\u097FA-Za-z0-9\s.,?!'\-:।]", "", text)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    low = cleaned.lower().strip(".,!? ")
-    if low in {"", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching", "thank you for watching"}:
+    if _has_repetition_loop(cleaned):
+        return ""
+    dedup = []
+    for w in cleaned.split():
+        if dedup and dedup[-1].lower().strip(".,!?") == w.lower().strip(".,!?"):
+            continue
+        dedup.append(w)
+    cleaned = " ".join(dedup)
+    if cleaned.lower().strip(".,!? ") in _STOP_HALLUCINATIONS:
         return ""
     return cleaned if len(re.findall(r"[\u0900-\u097FA-Za-z0-9]", cleaned)) >= 2 else ""
 
@@ -72,26 +81,19 @@ def main():
     if len(sys.argv) < 2:
         print(json.dumps({"success": False, "available": False, "error": "No audio file path supplied"}))
         return
-
     audio_path = pathlib.Path(sys.argv[1])
-    eff_lang, prompt = resolve_lang(sys.argv[2] if len(sys.argv) > 2 else "en")
+    eff_lang = resolve_lang(sys.argv[2] if len(sys.argv) > 2 else "en")
     if not audio_path.exists():
         print(json.dumps({"success": False, "available": False, "error": "Audio file missing"}))
         return
-
     try:
         from faster_whisper import WhisperModel
     except Exception:
-        print(json.dumps({
-            "success": False,
-            "available": False,
-            "hint": "Install local offline STT with: pip install faster-whisper"
-        }))
+        print(json.dumps({"success": False, "available": False, "hint": "Install faster-whisper"}))
         return
-
     try:
         audio = decode_audio_16k(audio_path)
-        if audio.size < 1600:
+        if audio.size < 3200:
             print(json.dumps({"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0}))
             return
         model = WhisperModel("tiny", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
@@ -99,17 +101,18 @@ def main():
             audio,
             language=eff_lang,
             task="transcribe",
-            initial_prompt=prompt,
             vad_filter=True,
-            vad_parameters=dict(min_silence_duration_ms=250, speech_pad_ms=150),
+            vad_parameters=dict(min_silence_duration_ms=300, speech_pad_ms=150),
             beam_size=1,
             temperature=0.0,
+            repetition_penalty=1.25,
+            compression_ratio_threshold=1.8,
             condition_on_previous_text=False,
-            no_speech_threshold=0.65,
+            no_speech_threshold=0.55,
         )
         parts = []
         for seg in segments:
-            if (getattr(seg, "no_speech_prob", 0.0) or 0.0) > 0.65 or (getattr(seg, "avg_logprob", 0.0) or 0.0) < -1.25:
+            if (getattr(seg, "no_speech_prob", 0.0) or 0.0) > 0.50 or (getattr(seg, "avg_logprob", 0.0) or 0.0) < -0.95 or (getattr(seg, "compression_ratio", 0.0) or 0.0) > 2.0:
                 continue
             if seg.text and seg.text.strip():
                 parts.append(seg.text.strip())
