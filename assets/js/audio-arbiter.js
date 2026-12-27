@@ -1,0 +1,423 @@
+/**
+ * Dual-Source Web Audio Arbiter (External Mic + Internal Device/Tab Audio)
+ * -----------------------------------------------------------------------
+ * Intelligently monitors BOTH:
+ *   1. External Microphone (getUserMedia with echoCancellation + noiseSuppression)
+ *   2. Internal Device/Tab Audio (getDisplayMedia audio track, optional)
+ *
+ * Echo-free design:
+ *   - Internal tab audio is ONLY analyzed (AnalyserNode) and recorded for Whisper
+ *     transcription — it is NEVER re-routed to ctx.destination, so YouTube/video
+ *     audio plays once with zero echo or double-audio feedback.
+ *
+ * Features:
+ *   - Real-Time Chunk Tracking: remembers whether speech occurred ANYWHERE inside
+ *     the 2.2s recording window (not just at the exact instant onstop fires).
+ *   - Pause / Resume: explicit pauseInternalAudio() / resumeInternalAudio() lets
+ *     the user pause YouTube signing anytime and speak in between to interrupt.
+ *   - Speech vs Music/Noise Gate: checks 300-3400 Hz speech-band ratio AND
+ *     syllable-level amplitude modulation variance so steady music/hum is ignored.
+ *   - Smooth Intervention: external voice takes priority automatically with
+ *     1.2s hang-time (prevents choppy flapping).
+ *   - Echo Bleed Guard: ignores weak mic energy while internal audio is loud.
+ */
+(function (global) {
+  "use strict";
+
+  class AudioArbiter {
+    constructor(options = {}) {
+      this.onState = options.onState || null;                 // ({ mode, activeSource, extLevel, intLevel, isMusic, extSpeech, intSpeech, intPaused, message })
+      this.onInternalChunk = options.onInternalChunk || null; // (blob) => void
+      this.ctx = null;
+      this.extStream = null;
+      this.intStream = null;
+      this.extAnalyser = null;
+      this.intAnalyser = null;
+      this.rafId = null;
+
+      this.extSmooth = 0;
+      this.intSmooth = 0;
+      this.extHistory = [];
+      this.intHistory = [];
+      this.lastExtSpeechMs = 0;
+      this.lastIntSpeechMs = 0;
+      this.hangTimeMs = 1200; // smooth anti-flapping hold after external voice stops
+      this.mode = "IDLE";
+      this.intRecorder = null;
+      this.intChunkTimer = null;
+      this.intStopTimer = null;
+      this.intChunkActive = false;
+      this.intPaused = false;
+      this.chunkMs = 2200;
+      this._chunkSawSpeech = false;
+      this._chunkWasInterrupted = false;
+      this._discardCurrentChunk = false;
+      this.extRunning = false;
+      this.intRunning = false;
+      this._lastEmitMs = 0;
+    }
+
+    _ensureContext() {
+      if (!this.ctx) {
+        const AC = global.AudioContext || global.webkitAudioContext;
+        if (!AC) throw new Error("Web Audio API unavailable in this browser.");
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    async startExternalMic() {
+      if (this.extRunning) return { ok: true };
+      try {
+        const ctx = this._ensureContext();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1,
+          },
+        });
+        this.extStream = stream;
+        const src = ctx.createMediaStreamSource(stream);
+        this.extAnalyser = ctx.createAnalyser();
+        this.extAnalyser.fftSize = 1024;
+        this.extAnalyser.smoothingTimeConstant = 0.6;
+        src.connect(this.extAnalyser);
+        this.extRunning = true;
+        this._startLoop();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.name ? err.name : String(err) };
+      }
+    }
+
+    stopExternalMic() {
+      this.extRunning = false;
+      if (this.extStream) {
+        this.extStream.getTracks().forEach((t) => t.stop());
+        this.extStream = null;
+      }
+      this.extAnalyser = null;
+      this.extSmooth = 0;
+      this.extHistory = [];
+      this._maybeStopLoop();
+    }
+
+    async startInternalAudio() {
+      if (this.intRunning) return { ok: true };
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        return { ok: false, error: "getDisplayMedia not supported in this browser." };
+      }
+      try {
+        const ctx = this._ensureContext();
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true, // required by Chrome to display "Share tab audio" checkbox
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        });
+        const audioTracks = stream.getAudioTracks();
+        if (!audioTracks.length) {
+          stream.getTracks().forEach((t) => t.stop());
+          return { ok: false, error: "No audio track shared — tick 'Share tab audio' in the popup." };
+        }
+        // Drop unnecessary video track cleanly to save CPU/RAM
+        stream.getVideoTracks().forEach((t) => t.stop());
+
+        const audioOnly = new MediaStream(audioTracks);
+        this.intStream = audioOnly;
+        const src = ctx.createMediaStreamSource(audioOnly);
+        this.intAnalyser = ctx.createAnalyser();
+        this.intAnalyser.fftSize = 1024;
+        this.intAnalyser.smoothingTimeConstant = 0.55;
+        // Analyze ONLY — do NOT connect to ctx.destination, otherwise YouTube audio plays twice (echo)!
+        src.connect(this.intAnalyser);
+
+        audioTracks[0].onended = () => {
+          this.stopInternalAudio();
+          this._emit("IDLE", "Internal audio sharing stopped.", { intPaused: false });
+        };
+
+        this.intRunning = true;
+        this.intPaused = false;
+        this.intHistory = [];
+        this._startInternalRecorder(audioOnly);
+        this._startLoop();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.name ? err.name : String(err) };
+      }
+    }
+
+    pauseInternalAudio() {
+      if (!this.intRunning || this.intPaused) return;
+      this.intPaused = true;
+      this._discardCurrentChunk = true;
+      this.intChunkActive = false;
+      if (this.intChunkTimer) {
+        clearTimeout(this.intChunkTimer);
+        this.intChunkTimer = null;
+      }
+      if (this.intStopTimer) {
+        clearTimeout(this.intStopTimer);
+        this.intStopTimer = null;
+      }
+      if (this.intRecorder && this.intRecorder.state === "recording") {
+        try { this.intRecorder.stop(); } catch (_) {}
+      }
+      this.intRecorder = null;
+      this._chunkSawSpeech = false;
+      this._emit("INTERNAL_PAUSED", "Internal audio paused — speak to interrupt.", {
+        activeSource: this.extRunning ? "EXTERNAL" : "NONE",
+        intPaused: true,
+        intSpeech: false,
+      });
+    }
+
+    resumeInternalAudio() {
+      if (!this.intRunning || !this.intPaused || !this.intStream) return;
+      this.intPaused = false;
+      this._discardCurrentChunk = false;
+      this.intHistory = [];
+      this.lastIntSpeechMs = 0;
+      this._startInternalRecorder(this.intStream);
+      this._emit("IDLE", "Internal audio resumed — listening live.", {
+        activeSource: "NONE",
+        intPaused: false,
+      });
+    }
+
+    _startInternalRecorder(stream) {
+      if (!this.onInternalChunk || typeof MediaRecorder === "undefined") return;
+      this.intChunkActive = true;
+      const recordCycle = () => {
+        if (!this.intRunning || !this.intChunkActive || this.intPaused) return;
+        let rec;
+        try {
+          const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : "audio/webm";
+          rec = new MediaRecorder(stream, { mimeType: mime });
+        } catch (_) {
+          return;
+        }
+        const chunks = [];
+        this._chunkSawSpeech = false;
+        this._chunkWasInterrupted = false;
+        this._discardCurrentChunk = false;
+
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        rec.onstop = () => {
+          const sawSpeech = this._chunkSawSpeech;
+          const interrupted = this._chunkWasInterrupted;
+          const discard = this._discardCurrentChunk;
+          const extNow = this.mode === "INTERVENTION" || this.mode === "EXTERNAL_SPEECH";
+          if (
+            chunks.length &&
+            !discard &&
+            !this.intPaused &&
+            !interrupted &&
+            !extNow &&
+            sawSpeech &&
+            this.onInternalChunk
+          ) {
+            this.onInternalChunk(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+          }
+          if (this.intRunning && this.intChunkActive && !this.intPaused) {
+            this.intChunkTimer = setTimeout(recordCycle, 40);
+          }
+        };
+        this.intRecorder = rec;
+        try {
+          rec.start();
+          this.intStopTimer = setTimeout(() => {
+            if (rec.state === "recording") {
+              try { rec.stop(); } catch (_) {}
+            }
+          }, this.chunkMs);
+        } catch (_) {}
+      };
+      recordCycle();
+    }
+
+    stopInternalAudio() {
+      this.intRunning = false;
+      this.intPaused = false;
+      this.intChunkActive = false;
+      this._discardCurrentChunk = true;
+      if (this.intChunkTimer) {
+        clearTimeout(this.intChunkTimer);
+        this.intChunkTimer = null;
+      }
+      if (this.intStopTimer) {
+        clearTimeout(this.intStopTimer);
+        this.intStopTimer = null;
+      }
+      if (this.intRecorder && this.intRecorder.state === "recording") {
+        try { this.intRecorder.stop(); } catch (_) {}
+      }
+      this.intRecorder = null;
+      if (this.intStream) {
+        this.intStream.getTracks().forEach((t) => t.stop());
+        this.intStream = null;
+      }
+      this.intAnalyser = null;
+      this.intSmooth = 0;
+      this.intHistory = [];
+      this._chunkSawSpeech = false;
+      this._chunkWasInterrupted = false;
+      this._maybeStopLoop();
+    }
+
+    _analyze(analyser, history, isInternal) {
+      if (!analyser || !this.ctx) return { rms: 0, speechRatio: 0, variance: 0, isSpeech: false, isMusic: false };
+      const freq = new Uint8Array(analyser.frequencyBinCount);
+      const time = new Uint8Array(analyser.fftSize);
+      analyser.getByteFrequencyData(freq);
+      analyser.getByteTimeDomainData(time);
+
+      let sumSq = 0;
+      for (let i = 0; i < time.length; i++) {
+        const v = (time[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / time.length);
+
+      // Compute 300-3400 Hz speech band energy ratio vs total spectrum
+      const binHz = this.ctx.sampleRate / analyser.fftSize;
+      let speechE = 0;
+      let totalE = 0;
+      for (let i = 1; i < freq.length; i++) {
+        const hz = i * binHz;
+        const e = freq[i] * freq[i];
+        totalE += e;
+        if (hz >= 300 && hz <= 3400) speechE += e;
+      }
+      const speechRatio = totalE > 1 ? speechE / totalE : 0;
+
+      history.push(rms);
+      if (history.length > 45) history.shift(); // ~1.5s sliding window
+      const mean = history.reduce((a, b) => a + b, 0) / history.length;
+      const variance = history.reduce((a, b) => a + (b - mean) * (b - mean), 0) / history.length;
+
+      // Slightly more sensitive thresholds for compressed YouTube/tab audio
+      const loudEnough = isInternal ? rms > 0.011 : rms > 0.018;
+      const minRatio = isInternal ? 0.30 : 0.38;
+      const minVar = isInternal ? 0.00008 : 0.00014;
+      const strongRms = isInternal ? 0.032 : 0.05;
+      const isSpeech = loudEnough && speechRatio >= minRatio && (variance >= minVar || rms > strongRms);
+      const isMusic = loudEnough && !isSpeech;
+      return { rms, speechRatio, variance, isSpeech, isMusic };
+    }
+
+    _startLoop() {
+      if (this.rafId) return;
+      const tick = () => {
+        if (!this.extRunning && !this.intRunning) {
+          this.rafId = null;
+          return;
+        }
+        const now = performance.now();
+        const ext = this._analyze(this.extAnalyser, this.extHistory, false);
+        const intl = this.intPaused
+          ? { rms: 0, speechRatio: 0, variance: 0, isSpeech: false, isMusic: false }
+          : this._analyze(this.intAnalyser, this.intHistory, true);
+
+        this.extSmooth = this.extSmooth * 0.72 + ext.rms * 0.28;
+        this.intSmooth = this.intSmooth * 0.72 + intl.rms * 0.28;
+
+        // Echo bleed protection: ignore weak mic bleed while internal audio is loud
+        const extValidSpeech = ext.isSpeech && !(intl.rms > 0.06 && ext.rms < intl.rms * 0.65);
+
+        if (extValidSpeech) {
+          this.lastExtSpeechMs = now;
+          if (this.intRunning && !this.intPaused) this._chunkWasInterrupted = true;
+        }
+        if (intl.isSpeech && !this.intPaused) {
+          this.lastIntSpeechMs = now;
+          this._chunkSawSpeech = true;
+        }
+
+        const extActive = now - this.lastExtSpeechMs < this.hangTimeMs && this.extRunning;
+        const intActive = now - this.lastIntSpeechMs < 750 && this.intRunning && !this.intPaused;
+
+        let newMode = "IDLE";
+        let message = this.intRunning && !this.intPaused ? "Listening to internal audio…" : "Listening…";
+        let activeSource = "NONE";
+
+        if (this.intPaused && !extActive) {
+          newMode = "INTERNAL_PAUSED";
+          activeSource = "NONE";
+          message = "Internal audio paused — speak to interrupt.";
+        } else if (extActive && intActive) {
+          newMode = "INTERVENTION";
+          activeSource = "EXTERNAL";
+          message = "Your mic is active (internal audio paused for you)";
+        } else if (extActive) {
+          newMode = "EXTERNAL_SPEECH";
+          activeSource = "EXTERNAL";
+          message = "External mic active";
+        } else if (intActive) {
+          newMode = "INTERNAL_SPEECH";
+          activeSource = "INTERNAL";
+          message = "Catching internal audio live…";
+        } else if (intl.isMusic || ext.isMusic) {
+          newMode = "MUSIC_IGNORED";
+          activeSource = "NONE";
+          message = "Music / steady noise detected — ignored";
+        }
+
+        const changed = newMode !== this.mode;
+        this.mode = newMode;
+        if (changed || now - this._lastEmitMs > 220) {
+          this._lastEmitMs = now;
+          this._emit(newMode, message, {
+            activeSource,
+            extLevel: this.extSmooth,
+            intLevel: this.intSmooth,
+            isMusic: newMode === "MUSIC_IGNORED",
+            extSpeech: extActive,
+            intSpeech: intActive,
+            intPaused: this.intPaused,
+          });
+        }
+
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    _maybeStopLoop() {
+      if (!this.extRunning && !this.intRunning && this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+        this.mode = "IDLE";
+      }
+    }
+
+    _emit(mode, message, extra = {}) {
+      if (this.onState) {
+        this.onState(Object.assign({ mode, message }, extra));
+      }
+    }
+
+    dispose() {
+      this.stopExternalMic();
+      this.stopInternalAudio();
+      if (this.ctx) {
+        this.ctx.close().catch(() => {});
+        this.ctx = null;
+      }
+    }
+  }
+
+  global.SambhavAvatarAudioArbiter = AudioArbiter;
+})(window);

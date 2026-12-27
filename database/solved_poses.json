@@ -1,0 +1,2339 @@
+{
+  "namaste_R": {
+    "arm": [
+      -0.46,
+      0.02,
+      1.54
+    ],
+    "fore": [
+      0.1,
+      1.755,
+      0.48
+    ],
+    "hand": [
+      0.41,
+      0.565,
+      -0.735
+    ]
+  },
+  "namaste_L": {
+    "arm": [
+      -0.53,
+      0.01,
+      -1.54
+    ],
+    "fore": [
+      0.16,
+      -1.725,
+      -0.48
+    ],
+    "hand": [
+      0.34,
+      -0.415,
+      0.735
+    ]
+  },
+  "ty1_R": {
+    "arm": [
+      -0.6,
+      0.3,
+      1.4
+    ],
+    "fore": [
+      0.3,
+      1.8,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "ty2_R": {
+    "arm": [
+      -0.745,
+      0.17,
+      1.49
+    ],
+    "fore": [
+      -0.575,
+      0.94,
+      0.925
+    ],
+    "hand": [
+      -1.3,
+      0.42,
+      -0.365
+    ]
+  },
+  "food1_R": {
+    "arm": [
+      -0.534,
+      0.9886,
+      1.133
+    ],
+    "fore": [
+      0.2364,
+      1.824,
+      -0.2
+    ],
+    "hand": [
+      -0.524,
+      1.157,
+      -0.253
+    ]
+  },
+  "food2_R": {
+    "arm": [
+      -0.8,
+      1,
+      1
+    ],
+    "fore": [
+      0.32,
+      1.9,
+      -0.2
+    ],
+    "hand": [
+      -0.6,
+      1.1,
+      -0.5
+    ]
+  },
+  "sorry1_R": {
+    "arm": [
+      -0.7,
+      0.32,
+      1.13
+    ],
+    "fore": [
+      0.51,
+      1.815,
+      0.185
+    ],
+    "hand": [
+      -1.11,
+      0.07,
+      0.22
+    ],
+    "meta": {
+      "score": 0.1806,
+      "w": [
+        -0.039,
+        1.312,
+        0.247
+      ],
+      "elb": [
+        -0.246,
+        1.227,
+        0.148
+      ],
+      "fDir": [
+        0.88,
+        0.46,
+        0.11
+      ],
+      "pN": [
+        0.12,
+        0.06,
+        -0.99
+      ]
+    }
+  },
+  "sorry2_R": {
+    "arm": [
+      -0.86,
+      0.485,
+      1.335
+    ],
+    "fore": [
+      0.555,
+      1.65,
+      0
+    ],
+    "hand": [
+      -1.07,
+      0,
+      0.17
+    ],
+    "meta": {
+      "score": 0.193,
+      "w": [
+        0.006,
+        1.341,
+        0.265
+      ],
+      "elb": [
+        -0.199,
+        1.239,
+        0.178
+      ],
+      "fDir": [
+        0.88,
+        0.46,
+        0.11
+      ],
+      "pN": [
+        0.12,
+        0.06,
+        -0.99
+      ]
+    }
+  },
+  "sorry3_R": {
+    "arm": [
+      -0.53,
+      0.275,
+      1.11
+    ],
+    "fore": [
+      0.59,
+      1.71,
+      0.03
+    ],
+    "hand": [
+      -0.99,
+      0.12,
+      0.445
+    ],
+    "meta": {
+      "score": 0.1781,
+      "w": [
+        -0.067,
+        1.268,
+        0.26
+      ],
+      "elb": [
+        -0.251,
+        1.202,
+        0.112
+      ],
+      "fDir": [
+        0.88,
+        0.46,
+        0.11
+      ],
+      "pN": [
+        0.12,
+        0.07,
+        -0.99
+      ]
+    }
+  },
+  "wel1_R": {
+    "arm": [
+      -0.59,
+      -0.55,
+      1.5
+    ],
+    "fore": [
+      -0.1,
+      1.25,
+      0.15
+    ],
+    "hand": [
+      -0.85,
+      -0.6,
+      -0.3
+    ]
+  },
+  "wel2_R": {
+    "arm": [
+      -0.405,
+      0.17,
+      1.49
+    ],
+    "fore": [
+      -0.575,
+      1.28,
+      0.925
+    ],
+    "hand": [
+      -1.3,
+      0.42,
+      -0.365
+    ]
+  },
+  "gm1_R": {
+    "arm": [
+      -0.515,
+      0.23,
+      1.315
+    ],
+    "fore": [
+      0.1,
+      1.895,
+      0
+    ],
+    "hand": [
+      -0.365,
+      0.035,
+      -0.35
+    ]
+  },
+  "gm2_R": {
+    "arm": [
+      -0.1,
+      0.97,
+      1.35
+    ],
+    "fore": [
+      0.1,
+      1.7,
+      -0.2
+    ],
+    "hand": [
+      -0.4,
+      1.25,
+      0.15
+    ]
+  },
+  "gm3_R": {
+    "arm": [
+      -0.3,
+      1.15,
+      1.2
+    ],
+    "fore": [
+      0.1,
+      1.9,
+      -0.2
+    ],
+    "hand": [
+      -0.6,
+      1.1,
+      -0.5
+    ]
+  },
+  "ga1_R": {
+    "arm": [
+      -0.515,
+      0.23,
+      1.315
+    ],
+    "fore": [
+      0.1,
+      1.895,
+      0
+    ],
+    "hand": [
+      -0.365,
+      0.035,
+      -0.35
+    ]
+  },
+  "ga2_R": {
+    "arm": [
+      -1.76,
+      0.88,
+      0.44
+    ],
+    "fore": [
+      0.34,
+      1.38,
+      0.34
+    ],
+    "hand": [
+      0,
+      0.34,
+      0.34
+    ]
+  },
+  "hello1_L": {
+    "arm": [
+      -0.625,
+      -0.62,
+      -0.78
+    ],
+    "fore": [
+      -0.205,
+      -1.87,
+      0.015
+    ],
+    "hand": [
+      1.085,
+      0.575,
+      0.425
+    ],
+    "meta": {
+      "score": 0.0731,
+      "w": [
+        0.164,
+        1.478,
+        0.247
+      ],
+      "elb": [
+        0.303,
+        1.293,
+        0.165
+      ],
+      "fDir": [
+        -0.19,
+        0.98,
+        0.11
+      ],
+      "pN": [
+        0.02,
+        -0.09,
+        1
+      ]
+    }
+  },
+  "hello2_L": {
+    "arm": [
+      -0.36,
+      -0.555,
+      -0.785
+    ],
+    "fore": [
+      -0.29,
+      -1.735,
+      0.32
+    ],
+    "hand": [
+      0.84,
+      0.4,
+      0.67
+    ],
+    "meta": {
+      "score": 0.0932,
+      "w": [
+        0.271,
+        1.446,
+        0.257
+      ],
+      "elb": [
+        0.306,
+        1.246,
+        0.121
+      ],
+      "fDir": [
+        0.15,
+        0.98,
+        0.12
+      ],
+      "pN": [
+        -0.01,
+        -0.1,
+        1
+      ]
+    }
+  },
+  "bye1_L": {
+    "arm": [
+      -0.57,
+      -0.305,
+      -0.86
+    ],
+    "fore": [
+      -0.28,
+      -1.805,
+      0.05
+    ],
+    "hand": [
+      1.05,
+      0.04,
+      0.595
+    ],
+    "meta": {
+      "score": 0.0311,
+      "w": [
+        0.264,
+        1.451,
+        0.244
+      ],
+      "elb": [
+        0.304,
+        1.243,
+        0.12
+      ],
+      "fDir": [
+        -0.3,
+        0.95,
+        0.08
+      ],
+      "pN": [
+        0.01,
+        -0.05,
+        1
+      ]
+    }
+  },
+  "bye2_L": {
+    "arm": [
+      -0.82,
+      -0.18,
+      -1.1
+    ],
+    "fore": [
+      -0.22,
+      -1.58,
+      0.32
+    ],
+    "hand": [
+      0.895,
+      0.1,
+      0.495
+    ],
+    "meta": {
+      "score": 0.0253,
+      "w": [
+        0.334,
+        1.451,
+        0.255
+      ],
+      "elb": [
+        0.253,
+        1.24,
+        0.158
+      ],
+      "fDir": [
+        0.32,
+        0.94,
+        0.06
+      ],
+      "pN": [
+        -0.01,
+        -0.04,
+        1
+      ]
+    }
+  },
+  "want1_R": {
+    "arm": [
+      -0.74,
+      -0.855,
+      1.465
+    ],
+    "fore": [
+      0.21,
+      0.9,
+      0.395
+    ],
+    "hand": [
+      -1.145,
+      -0.275,
+      -0.06
+    ],
+    "meta": {
+      "score": 0.2279,
+      "w": [
+        -0.201,
+        1.221,
+        0.385
+      ],
+      "elb": [
+        -0.143,
+        1.205,
+        0.147
+      ],
+      "fDir": [
+        0,
+        0.06,
+        1
+      ],
+      "pN": [
+        0.03,
+        1,
+        -0.03
+      ]
+    }
+  },
+  "want2_R": {
+    "arm": [
+      -0.425,
+      -0.735,
+      1.535
+    ],
+    "fore": [
+      0.1,
+      1.29,
+      0.5
+    ],
+    "hand": [
+      -1.25,
+      -0.215,
+      -0.095
+    ],
+    "meta": {
+      "score": 0.5073,
+      "w": [
+        -0.177,
+        1.215,
+        0.324
+      ],
+      "elb": [
+        -0.132,
+        1.171,
+        0.087
+      ],
+      "fDir": [
+        -0.02,
+        0.13,
+        0.99
+      ],
+      "pN": [
+        0.12,
+        0.99,
+        -0.1
+      ]
+    }
+  },
+  "want1_L": {
+    "arm": [
+      -0.74,
+      0.855,
+      -1.465
+    ],
+    "fore": [
+      0.21,
+      -0.9,
+      -0.395
+    ],
+    "hand": [
+      -1.145,
+      0.275,
+      0.06
+    ]
+  },
+  "want2_L": {
+    "arm": [
+      -0.425,
+      0.735,
+      -1.535
+    ],
+    "fore": [
+      0.1,
+      -1.29,
+      -0.5
+    ],
+    "hand": [
+      -1.25,
+      0.215,
+      0.095
+    ]
+  },
+  "i_L": {
+    "arm": [
+      -0.465,
+      -0.44,
+      -1.24
+    ],
+    "fore": [
+      -0.37,
+      -1.79,
+      -0.45
+    ],
+    "hand": [
+      1.25,
+      0.615,
+      0.88
+    ],
+    "meta": {
+      "score": 0.1082,
+      "w": [
+        0.096,
+        1.325,
+        0.264
+      ],
+      "elb": [
+        0.221,
+        1.187,
+        0.105
+      ],
+      "fDir": [
+        -0.09,
+        0.99,
+        0.12
+      ],
+      "pN": [
+        0.02,
+        -0.1,
+        1
+      ]
+    }
+  },
+  "i_R": {
+    "arm": [
+      -0.845,
+      0.455,
+      1.04
+    ],
+    "fore": [
+      0.585,
+      1.63,
+      0
+    ],
+    "hand": [
+      -1.25,
+      0,
+      0.32
+    ],
+    "meta": {
+      "score": 0.2203,
+      "w": [
+        -0.065,
+        1.349,
+        0.302
+      ],
+      "elb": [
+        -0.263,
+        1.273,
+        0.179
+      ],
+      "fDir": [
+        0.92,
+        0.36,
+        0.14
+      ],
+      "pN": [
+        0.15,
+        0.05,
+        -0.99
+      ]
+    }
+  },
+  "time_L": {
+    "arm": [
+      -0.455,
+      -0.74,
+      -0.855
+    ],
+    "fore": [
+      0.42,
+      -1.68,
+      0
+    ],
+    "hand": [
+      0.51,
+      -0.065,
+      0.055
+    ]
+  },
+  "time_R1": {
+    "arm": [
+      -0.625,
+      0.92,
+      0.41
+    ],
+    "fore": [
+      0.34,
+      1.635,
+      0
+    ],
+    "hand": [
+      -1.125,
+      -0.655,
+      0.625
+    ]
+  },
+  "time_R2": {
+    "arm": [
+      -0.975,
+      0.735,
+      0.865
+    ],
+    "fore": [
+      0.325,
+      1.725,
+      0.335
+    ],
+    "hand": [
+      -1.145,
+      -0.73,
+      0.42
+    ]
+  },
+  "hello1_R": {
+    "arm": [
+      -1.26,
+      0.54,
+      0.7
+    ],
+    "fore": [
+      0.34,
+      1.74,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0.34
+    ]
+  },
+  "hello2_R": {
+    "arm": [
+      -1.62,
+      0.24,
+      0.48
+    ],
+    "fore": [
+      0.68,
+      1.08,
+      0.34
+    ],
+    "hand": [
+      0.34,
+      0.34,
+      0.34
+    ]
+  },
+  "bye1_R": {
+    "arm": [
+      -0.655,
+      0.235,
+      0.715
+    ],
+    "fore": [
+      -0.09,
+      1.745,
+      0
+    ],
+    "hand": [
+      0.95,
+      -0.195,
+      -0.7
+    ]
+  },
+  "bye2_R": {
+    "arm": [
+      -0.4,
+      0.465,
+      0.7
+    ],
+    "fore": [
+      -0.33,
+      1.515,
+      -0.35
+    ],
+    "hand": [
+      0.565,
+      -0.32,
+      -0.735
+    ]
+  },
+  "ga3_R": {
+    "arm": [
+      -1.95,
+      0.35,
+      0.75
+    ],
+    "fore": [
+      0.3,
+      1.4,
+      0.45
+    ],
+    "hand": [
+      -0.3,
+      0,
+      0.95
+    ]
+  },
+  "pinch_R": {
+    "mixamorigRightHandIndex1": {
+      "z": 0.72
+    },
+    "mixamorigRightHandIndex2": {
+      "z": 1.05
+    },
+    "mixamorigRightHandIndex3": {
+      "z": 0.48
+    },
+    "mixamorigRightHandMiddle1": {
+      "z": 0.72
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.05
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 0.48
+    },
+    "mixamorigRightHandRing1": {
+      "z": 0.72
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.05
+    },
+    "mixamorigRightHandRing3": {
+      "z": 0.48
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.12
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 0.65
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 0.48
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.4
+    },
+    "mixamorigRightHandThumb2": {
+      "x": 0.8
+    },
+    "mixamorigRightHandThumb3": {
+      "x": 0.4,
+      "z": 0.4
+    }
+  },
+  "thumbs_up_R": {
+    "mixamorigRightHandIndex1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandIndex2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandIndex3": {
+      "z": 1.25
+    },
+    "mixamorigRightHandMiddle1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 1.25
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.25
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.25
+    }
+  },
+  "food0_R": {
+    "arm": [
+      -0.6,
+      0,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.8,
+      0
+    ],
+    "hand": [
+      0.6,
+      0.3,
+      0
+    ]
+  },
+  "dont1_R": {
+    "arm": [
+      -0.6,
+      0.3,
+      1.4
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0.3,
+      0
+    ]
+  },
+  "dont2_R": {
+    "arm": [
+      -0.57,
+      0.315,
+      1.22
+    ],
+    "fore": [
+      -0.075,
+      1.88,
+      0.175
+    ],
+    "hand": [
+      1.94,
+      -0.24,
+      0.09
+    ]
+  },
+  "und1_R": {
+    "arm": [
+      -1.21,
+      0.315,
+      1.22
+    ],
+    "fore": [
+      -0.075,
+      1.88,
+      0.175
+    ],
+    "hand": [
+      1.3,
+      -0.24,
+      0.09
+    ]
+  },
+  "hay1_R": {
+    "arm": [
+      -0.28,
+      0.2,
+      1.25
+    ],
+    "fore": [
+      0.0,
+      1.97,
+      0.0
+    ],
+    "hand": [
+      0.0,
+      0.6,
+      0.0
+    ]
+  },
+  "hay1_L": {
+    "arm": [
+      -0.28,
+      -0.2,
+      -1.25
+    ],
+    "fore": [
+      0.0,
+      -1.97,
+      0.0
+    ],
+    "hand": [
+      0.0,
+      -0.6,
+      0.0
+    ]
+  },
+  "hay2_R": {
+    "arm": [
+      -0.13,
+      0.2,
+      1.57
+    ],
+    "fore": [
+      0.0,
+      1.65,
+      0.0
+    ],
+    "hand": [
+      0.0,
+      0.6,
+      0.0
+    ]
+  },
+  "hay2_L": {
+    "arm": [
+      -0.13,
+      -0.2,
+      -1.57
+    ],
+    "fore": [
+      0.0,
+      -1.65,
+      0.0
+    ],
+    "hand": [
+      0.0,
+      -0.6,
+      0.0
+    ]
+  },
+  "hay3_R": {
+    "arm": [
+      -0.515,
+      0.23,
+      1.315
+    ],
+    "fore": [
+      0.1,
+      1.895,
+      0
+    ],
+    "hand": [
+      -0.365,
+      0.035,
+      -0.35
+    ]
+  },
+  "hay3_L": {
+    "arm": [
+      -0.515,
+      -0.23,
+      -1.315
+    ],
+    "fore": [
+      0.1,
+      -1.895,
+      0
+    ],
+    "hand": [
+      -0.365,
+      -0.035,
+      0.35
+    ]
+  },
+  "thumbs_up_L": {
+    "mixamorigLeftHandIndex1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandIndex2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandIndex3": {
+      "z": -1.25
+    },
+    "mixamorigLeftHandMiddle1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandMiddle2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandMiddle3": {
+      "z": -1.25
+    },
+    "mixamorigLeftHandRing1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandRing2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandRing3": {
+      "z": -1.25
+    },
+    "mixamorigLeftHandPinky1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandPinky2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandPinky3": {
+      "z": -1.25
+    }
+  },
+  "spread_R": {
+    "mixamorigRightHandIndex1": {
+      "y": -0.16
+    },
+    "mixamorigRightHandMiddle1": {
+      "y": -0.02
+    },
+    "mixamorigRightHandRing1": {
+      "y": 0.12
+    },
+    "mixamorigRightHandPinky1": {
+      "y": 0.26
+    }
+  },
+  "index_pop_R": {
+    "mixamorigRightHandMiddle1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.28
+    }
+  },
+  "sand_O_R": {
+    "mixamorigRightHandIndex1": {
+      "z": 0.78
+    },
+    "mixamorigRightHandIndex2": {
+      "z": 0.95
+    },
+    "mixamorigRightHandIndex3": {
+      "z": 0.65
+    },
+    "mixamorigRightHandMiddle1": {
+      "z": 0.78
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 0.95
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 0.65
+    },
+    "mixamorigRightHandRing1": {
+      "z": 0.78
+    },
+    "mixamorigRightHandRing2": {
+      "z": 0.95
+    },
+    "mixamorigRightHandRing3": {
+      "z": 0.65
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 0.78
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 0.95
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 0.65
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.38,
+      "y": -0.22,
+      "z": -0.42
+    },
+    "mixamorigRightHandThumb2": {
+      "x": 0.38,
+      "y": 0.56,
+      "z": 0.38
+    },
+    "mixamorigRightHandThumb3": {
+      "x": 0.56,
+      "y": 0.56,
+      "z": 0.38
+    }
+  },
+  "me_R": {
+    "arm": [
+      -0.26,
+      0.74,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.7,
+      0
+    ],
+    "hand": [
+      0,
+      0.6,
+      1
+    ]
+  },
+  "wait_R": {
+    "arm": [
+      -0.5,
+      0,
+      1.44
+    ],
+    "fore": [
+      0,
+      1.84,
+      0
+    ],
+    "hand": [
+      0.34,
+      0.34,
+      0
+    ]
+  },
+  "wait_L": {
+    "arm": [
+      -0.5,
+      0,
+      -1.44
+    ],
+    "fore": [
+      0,
+      -1.84,
+      0
+    ],
+    "hand": [
+      0.34,
+      -0.34,
+      0
+    ]
+  },
+  "bad1_R": {
+    "arm": [
+      -0.57,
+      0.4,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.7,
+      0
+    ],
+    "hand": [
+      1.2,
+      -0.4,
+      0
+    ]
+  },
+  "bad2_R": {
+    "arm": [
+      -0.16,
+      0.34,
+      1.1
+    ],
+    "fore": [
+      0.34,
+      1.5,
+      0
+    ],
+    "hand": [
+      0.34,
+      0,
+      0
+    ]
+  },
+  "go1_R": {
+    "arm": [
+      -0.5,
+      0.34,
+      1.44
+    ],
+    "fore": [
+      0.34,
+      1.84,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "go2_R": {
+    "arm": [
+      -0.5,
+      0,
+      1.1
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wrong1_R": {
+    "arm": [
+      -1.16,
+      0.74,
+      1.34
+    ],
+    "fore": [
+      0,
+      1.74,
+      0
+    ],
+    "hand": [
+      1,
+      0,
+      0
+    ]
+  },
+  "wrong2_R": {
+    "arm": [
+      -0.5,
+      0,
+      1.1
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "hosp1_R": {
+    "arm": [
+      -0.5,
+      0.7,
+      1.2
+    ],
+    "fore": [
+      0.3,
+      1.7,
+      0
+    ],
+    "hand": [
+      0,
+      0.3,
+      0.3
+    ]
+  },
+  "hosp2_R": {
+    "arm": [
+      -0.5,
+      0.7,
+      1.5
+    ],
+    "fore": [
+      0.3,
+      1.7,
+      0
+    ],
+    "hand": [
+      0,
+      0.3,
+      0.3
+    ]
+  },
+  "hosp3_R": {
+    "arm": [
+      -0.8,
+      0.7,
+      1.5
+    ],
+    "fore": [
+      0.3,
+      1.7,
+      0
+    ],
+    "hand": [
+      0.3,
+      0.3,
+      0.3
+    ]
+  },
+  "your_R": {
+    "arm": [
+      -0.5,
+      0.34,
+      1.44
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0.34,
+      0,
+      0
+    ]
+  },
+  "name_R": {
+    "arm": [
+      -0.5,
+      0.34,
+      1.44
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "sch_R": {
+    "arm": [
+      -0.405,
+      0.17,
+      1.49
+    ],
+    "fore": [
+      -0.575,
+      1.28,
+      0.925
+    ],
+    "hand": [
+      -1.3,
+      0.42,
+      -0.365
+    ]
+  },
+  "sch_L": {
+    "arm": [
+      -0.405,
+      -0.17,
+      -1.49
+    ],
+    "fore": [
+      -0.575,
+      -1.28,
+      -0.925
+    ],
+    "hand": [
+      -1.3,
+      -0.42,
+      0.365
+    ]
+  },
+  "idx_R": {
+    "mixamorigRightHandMiddle1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.35,
+      "y": 0.55
+    }
+  },
+  "two_R": {
+    "mixamorigRightHandRing1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.5
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.35,
+      "y": 0.55
+    }
+  },
+  "book_R": {
+    "arm": [
+      -0.405,
+      0.17,
+      1.6
+    ],
+    "fore": [
+      -0.575,
+      1.62,
+      0.925
+    ],
+    "hand": [
+      -1.3,
+      0.42,
+      -0.025
+    ]
+  },
+  "book_L": {
+    "arm": [
+      -0.405,
+      -0.17,
+      -1.6
+    ],
+    "fore": [
+      -0.575,
+      -1.62,
+      -0.925
+    ],
+    "hand": [
+      -1.3,
+      -0.42,
+      0.025
+    ]
+  },
+  "nm1_R": {
+    "arm": [
+      -0.6,
+      0.74,
+      1.54
+    ],
+    "fore": [
+      0,
+      1.7,
+      0
+    ],
+    "hand": [
+      0.34,
+      -0.06,
+      0
+    ]
+  },
+  "nm2_R": {
+    "arm": [
+      -0.5,
+      0,
+      1.1
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0.34,
+      0
+    ]
+  },
+  "what_R": {
+    "arm": [
+      -0.56,
+      0.54,
+      1.54
+    ],
+    "fore": [
+      0,
+      1.8,
+      0
+    ],
+    "hand": [
+      0,
+      0.4,
+      0
+    ]
+  },
+  "c_hold_R": {
+    "mixamorigRightHandIndex1": {
+      "z": 0.55
+    },
+    "mixamorigRightHandIndex2": {
+      "z": 0.65
+    },
+    "mixamorigRightHandIndex3": {
+      "z": 0.35
+    },
+    "mixamorigRightHandMiddle1": {
+      "z": 1.45
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.45
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 1.2
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.45
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.45
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.2
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.45
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.45
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.2
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.25,
+      "y": 0.45
+    }
+  },
+  "hx1_R": {
+    "arm": [
+      -0.9,
+      0.84,
+      1.54
+    ],
+    "fore": [
+      0,
+      1.7,
+      0
+    ],
+    "hand": [
+      0.34,
+      0.68,
+      0.34
+    ]
+  },
+  "hx2_R": {
+    "arm": [
+      -0.5,
+      0.7,
+      1.5
+    ],
+    "fore": [
+      0.3,
+      1.7,
+      0
+    ],
+    "hand": [
+      0,
+      0.3,
+      0.3
+    ]
+  },
+  "hx3_R": {
+    "arm": [
+      -0.9,
+      0.84,
+      1.6
+    ],
+    "fore": [
+      0,
+      1.7,
+      0
+    ],
+    "hand": [
+      0.34,
+      0.68,
+      0.34
+    ]
+  },
+  "hx4_R": {
+    "arm": [
+      -0.56,
+      0.84,
+      1.2
+    ],
+    "fore": [
+      0.34,
+      1.7,
+      0
+    ],
+    "hand": [
+      0,
+      0.34,
+      0.34
+    ]
+  },
+  "wait1_R": {
+    "arm": [
+      -0.5,
+      0,
+      1.52
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wait2_R": {
+    "arm": [
+      -0.36,
+      0,
+      1.52
+    ],
+    "fore": [
+      0,
+      1.5,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wx1_L": {
+    "arm": [
+      -0.6,
+      -0.2,
+      -1.2
+    ],
+    "fore": [
+      0,
+      -1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0.32,
+      0.32
+    ]
+  },
+  "wx2_L": {
+    "arm": [
+      -0.28,
+      -0.2,
+      -1.2
+    ],
+    "fore": [
+      0,
+      -1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wx3_L": {
+    "arm": [
+      -0.6,
+      -0.2,
+      -1.2
+    ],
+    "fore": [
+      0,
+      -1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wx4_L": {
+    "arm": [
+      -0.28,
+      -0.2,
+      -1.2
+    ],
+    "fore": [
+      0,
+      -1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0.32
+    ]
+  },
+  "idx_L": {
+    "mixamorigLeftHandMiddle1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandMiddle2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandMiddle3": {
+      "z": -1.28
+    },
+    "mixamorigLeftHandRing1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandRing2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandRing3": {
+      "z": -1.28
+    },
+    "mixamorigLeftHandPinky1": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandPinky2": {
+      "z": -1.5
+    },
+    "mixamorigLeftHandPinky3": {
+      "z": -1.28
+    },
+    "mixamorigLeftHandThumb1": {
+      "x": 0.35,
+      "y": -0.75,
+      "z": -0.35
+    },
+    "mixamorigLeftHandThumb2": {
+      "y": 0.45,
+      "z": -0.35
+    }
+  },
+  "wx1_R": {
+    "arm": [
+      -0.6,
+      0.2,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      -0.32,
+      -0.32
+    ]
+  },
+  "wx2_R": {
+    "arm": [
+      -0.28,
+      0.2,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wx3_R": {
+    "arm": [
+      -0.6,
+      0.2,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "wx4_R": {
+    "arm": [
+      -0.28,
+      0.2,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      -0.32
+    ]
+  },
+  "what_hand_R": {
+    "mixamorigRightHandThumb1": {
+      "y": 0.0,
+      "z": -0.25
+    },
+    "mixamorigRightHandIndex1": {
+      "y": -0.18,
+      "z": 0.1
+    },
+    "mixamorigRightHandIndex2": {
+      "z": 0.12
+    },
+    "mixamorigRightHandMiddle1": {
+      "y": 0.08,
+      "z": 0.14
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 0.15
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.05
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.15
+    },
+    "mixamorigRightHandRing3": {
+      "z": 0.85
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.18
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.22
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 0.92
+    }
+  },
+  "idx_thumb_R": {
+    "mixamorigRightHandMiddle1": {
+      "z": 1.52
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 1.52
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandRing1": {
+      "z": 1.52
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.52
+    },
+    "mixamorigRightHandRing3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandPinky1": {
+      "z": 1.52
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.52
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.28
+    },
+    "mixamorigRightHandThumb1": {
+      "x": 0.52,
+      "y": -0.5,
+      "z": -0.5
+    },
+    "mixamorigRightHandThumb2": {
+      "x": 0.52,
+      "y": 0.6,
+      "z": 0.5
+    },
+    "mixamorigRightHandThumb3": {
+      "x": 0.62,
+      "y": 0.4,
+      "z": 0.4
+    }
+  },
+  "hosp_low_L": {
+    "arm": [
+      0,
+      0,
+      -1.35
+    ],
+    "fore": [
+      0,
+      -0.25,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "what_swL_R": {
+    "arm": [
+      -0.74,
+      -0.855,
+      1.465
+    ],
+    "fore": [
+      0.21,
+      0.9,
+      0.395
+    ],
+    "hand": [
+      -1.145,
+      -0.275,
+      -0.06
+    ]
+  },
+  "what_swR_R": {
+    "arm": [
+      -0.74,
+      -0.635,
+      1.465
+    ],
+    "fore": [
+      0.21,
+      0.9,
+      0.615
+    ],
+    "hand": [
+      -1.145,
+      -0.275,
+      -0.06
+    ]
+  },
+  "ck1_R": {
+    "arm": [
+      -0.38,
+      0.42,
+      1.52
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      0,
+      0
+    ]
+  },
+  "ck2_R": {
+    "arm": [
+      -0.24,
+      0.2,
+      1.46
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0.22,
+      0,
+      0
+    ]
+  },
+  "ck3_R": {
+    "arm": [
+      -0.6,
+      0.2,
+      1.2
+    ],
+    "fore": [
+      0,
+      1.6,
+      0
+    ],
+    "hand": [
+      0,
+      -0.32,
+      -0.32
+    ]
+  },
+  "how1_R": {
+    "arm": [
+      -0.4,
+      0.765,
+      1.06
+    ],
+    "fore": [
+      -0.33,
+      1.655,
+      -0.35
+    ],
+    "hand": [
+      1.165,
+      -0.32,
+      -0.735
+    ]
+  },
+  "how1_L": {
+    "arm": [
+      -0.4,
+      -0.765,
+      -1.06
+    ],
+    "fore": [
+      -0.33,
+      -1.655,
+      0.35
+    ],
+    "hand": [
+      1.165,
+      0.32,
+      0.735
+    ]
+  },
+  "how2_R": {
+    "arm": [
+      -0.5,
+      0.54,
+      1.64
+    ],
+    "fore": [
+      0,
+      2.04,
+      -0.2
+    ],
+    "hand": [
+      0.4,
+      0,
+      -0.3
+    ]
+  },
+  "how2_L": {
+    "arm": [
+      -0.5,
+      -0.54,
+      -1.64
+    ],
+    "fore": [
+      0,
+      -2.04,
+      0.2
+    ],
+    "hand": [
+      0.4,
+      0,
+      0.3
+    ]
+  },
+  "how3_R": {
+    "arm": [
+      -0.45,
+      0.65,
+      1.25
+    ],
+    "fore": [
+      0.1,
+      1.7,
+      -0.2
+    ],
+    "hand": [
+      -0.5,
+      1.1,
+      -0.5
+    ]
+  },
+  "how3_L": {
+    "arm": [
+      -0.45,
+      -0.65,
+      -1.25
+    ],
+    "fore": [
+      0.1,
+      -1.7,
+      0.2
+    ],
+    "hand": [
+      -0.5,
+      -1.1,
+      0.5
+    ]
+  },
+  "how_curl1_R": {
+    "mixamorigRightHandPinky1": {
+      "z": 1.25
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.3
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.05
+    },
+    "mixamorigRightHandRing1": {
+      "z": 0.48
+    },
+    "mixamorigRightHandRing2": {
+      "z": 0.55
+    },
+    "mixamorigRightHandRing3": {
+      "z": 0.42
+    }
+  },
+  "how_curl1_L": {
+    "mixamorigLeftHandPinky1": {
+      "z": -1.25
+    },
+    "mixamorigLeftHandPinky2": {
+      "z": -1.3
+    },
+    "mixamorigLeftHandPinky3": {
+      "z": -1.05
+    },
+    "mixamorigLeftHandRing1": {
+      "z": -0.48
+    },
+    "mixamorigLeftHandRing2": {
+      "z": -0.55
+    },
+    "mixamorigLeftHandRing3": {
+      "z": -0.42
+    }
+  },
+  "how_curl2_R": {
+    "mixamorigRightHandPinky1": {
+      "z": 1.32
+    },
+    "mixamorigRightHandPinky2": {
+      "z": 1.35
+    },
+    "mixamorigRightHandPinky3": {
+      "z": 1.1
+    },
+    "mixamorigRightHandRing1": {
+      "z": 0.95
+    },
+    "mixamorigRightHandRing2": {
+      "z": 1.05
+    },
+    "mixamorigRightHandRing3": {
+      "z": 0.85
+    },
+    "mixamorigRightHandMiddle1": {
+      "z": 0.42
+    },
+    "mixamorigRightHandMiddle2": {
+      "z": 0.48
+    },
+    "mixamorigRightHandMiddle3": {
+      "z": 0.35
+    }
+  },
+  "how_curl2_L": {
+    "mixamorigLeftHandPinky1": {
+      "z": -1.32
+    },
+    "mixamorigLeftHandPinky2": {
+      "z": -1.35
+    },
+    "mixamorigLeftHandPinky3": {
+      "z": -1.1
+    },
+    "mixamorigLeftHandRing1": {
+      "z": -0.95
+    },
+    "mixamorigLeftHandRing2": {
+      "z": -1.05
+    },
+    "mixamorigLeftHandRing3": {
+      "z": -0.85
+    },
+    "mixamorigLeftHandMiddle1": {
+      "z": -0.42
+    },
+    "mixamorigLeftHandMiddle2": {
+      "z": -0.48
+    },
+    "mixamorigLeftHandMiddle3": {
+      "z": -0.35
+    }
+  }
+}

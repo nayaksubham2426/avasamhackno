@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISL Pose Studio</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <style>
+    body { margin: 0; padding: 14px; background: #f1f5f9; font-family: "Segoe UI", system-ui, sans-serif; }
+    .panel { background: #fff; border: 1px solid #dbe4ee; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+    .avatar-stage { width: 100%; height: calc(100vh - 30px); min-height: 500px; background: linear-gradient(180deg,#e7edf5,#cfd8e6); border-radius: 12px; border: 2px solid #cbd5e1; position: relative; overflow: hidden; }
+    .avatar-stage canvas { display: block; width: 100% !important; height: 100% !important; }
+    .avatar-overlay-status { position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,.78); color: #fff; padding: 4px 12px; border-radius: 18px; font-size: .8rem; z-index: 5; }
+    .avatar-overlay-caption { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(11,22,72,.86); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: .9rem; z-index: 5; display: none; }
+    .sl-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: .78rem; }
+    .sl-row label { width: 108px; margin: 0; font-weight: 600; color: #334155; }
+    .sl-row input[type=range] { flex: 1; }
+    .sl-row span { width: 42px; text-align: right; font-family: monospace; color: #0f172a; }
+    .section-tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: #0f766e; margin: 8px 0 4px; }
+  </style>
+</head>
+<body>
+<div class="container-fluid p-0">
+  <div class="row g-3">
+    <!-- Left: Plain-English Joint Sliders (JavaScript only, zero MediaPipe!) -->
+    <div class="col-lg-4">
+      <div class="panel" style="max-height: calc(100vh - 28px); overflow-y: auto;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="fa fa-sliders me-1 text-primary"></i> Visual Pose Studio</h6>
+          <a href="index.html" class="btn btn-outline-secondary btn-sm py-0 px-2">Back</a>
+        </div>
+
+        <div class="btn-group btn-group-sm w-100 mb-2" role="group">
+          <input type="radio" class="btn-check" name="handMode" id="modeRight" value="Right" checked>
+          <label class="btn btn-outline-primary" for="modeRight">Right Hand Only</label>
+          <input type="radio" class="btn-check" name="handMode" id="modeLeft" value="Left">
+          <label class="btn btn-outline-primary" for="modeLeft">Left Hand Only</label>
+          <input type="radio" class="btn-check" name="handMode" id="modeBoth" value="Both">
+          <label class="btn btn-outline-primary" for="modeBoth">Both</label>
+        </div>
+
+        <div id="controlsBox"></div>
+
+        <hr class="my-2">
+        <div class="d-flex gap-2 mb-2">
+          <button id="btnAddStep" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-plus me-1"></i> Capture Step</button>
+          <button id="btnPreview" class="btn btn-success btn-sm flex-fill"><i class="fa fa-play me-1"></i> Play Steps</button>
+          <button id="btnReset" class="btn btn-outline-secondary btn-sm">Reset</button>
+        </div>
+        <div id="stepList" class="small text-muted mb-2">Captured steps: 0</div>
+
+        <div class="input-group input-group-sm mb-2">
+          <input id="signName" type="text" class="form-control" placeholder="Word / Phrase (e.g. WATER)">
+          <button id="btnCopyJson" class="btn btn-dark"><i class="fa fa-copy me-1"></i> Copy JSON</button>
+        </div>
+        <textarea id="jsonOut" rows="4" class="form-control form-control-sm" style="font-family:monospace;font-size:.72rem;" readonly placeholder="Captured JSON appears here — paste directly into dictionary.php or send to me!"></textarea>
+      </div>
+    </div>
+
+    <!-- Right: Megan 3D Viewport -->
+    <div class="col-lg-8">
+      <div id="avatarCanvas" class="avatar-stage"></div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/vendor/three.min.js"></script>
+<script src="assets/js/vendor/GLTFLoader.js"></script>
+<script src="assets/js/vendor/OrbitControls.js"></script>
+<script src="assets/js/animations-fallback.js"></script>
+<script src="assets/js/avatar-engine.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const dict = {
+    defaultPose: window.SAMBHAV_AVATAR_SEED.defaultPose,
+    alphabets: window.SAMBHAV_AVATAR_SEED.alphabets,
+    words: window.SAMBHAV_AVATAR_SEED.words,
+    phrases: window.SAMBHAV_AVATAR_SEED.phrases || {}
+  };
+  const engine = new SambhavAvatarEngine.SambhavAvatar("#avatarCanvas", { speed: 0.09, pause: 400, dictionary: dict });
+  await engine.loadAvatar("assets/models/avatars/Megan.glb", "Megan");
+
+  // Controls mapped directly to MEASURED Megan bone axes!
+  const SIDE_DEFS = (side) => {
+    const s = side === "Left" ? 1 : -1;
+    return [
+      { tag: `${side} Arm` },
+      { bone: `mixamorig${side}Arm`, axis: "z", label: "Raise / Lower", min: -1.5, max: 1.5, def: side === "Left" ? -1.047 : 1.047 },
+      { bone: `mixamorig${side}Arm`, axis: "x", label: "Forward / Back", min: -1.5, max: 0.8, def: 0 },
+      { bone: `mixamorig${side}Arm`, axis: "y", label: "Arm Swing", min: -1.0, max: 1.0, def: 0 },
+      { tag: `${side} Elbow & Wrist` },
+      { bone: `mixamorig${side}ForeArm`, axis: "y", label: "Bend Elbow", min: -2.4, max: 2.4, def: side === "Left" ? -2.094 : 2.094 },
+      { bone: `mixamorig${side}ForeArm`, axis: "x", label: "Elbow Side", min: -0.9, max: 0.9, def: 0 },
+      { bone: `mixamorig${side}Hand`, axis: "z", label: "Palm In / Out", min: -1.2, max: 1.2, def: 0 },
+      { bone: `mixamorig${side}Hand`, axis: "y", label: "Palm Up / Down", min: -1.2, max: 1.2, def: 0 },
+      { bone: `mixamorig${side}Hand`, axis: "x", label: "Wrist Tilt", min: -1.0, max: 1.0, def: 0 },
+      { tag: `${side} Fingers (Open ↔ Closed)` },
+      { finger: `mixamorig${side}HandIndex`, label: "Index Curl", sign: -s },
+      { finger: `mixamorig${side}HandMiddle`, label: "Middle Curl", sign: -s },
+      { finger: `mixamorig${side}HandRing`, label: "Ring Curl", sign: -s },
+      { finger: `mixamorig${side}HandPinky`, label: "Pinky Curl", sign: -s },
+      { bone: `mixamorig${side}HandThumb1`, axis: "y", label: "Thumb Bend", min: -1.0, max: 1.0, def: 0 },
+    ];
+  };
+
+  let mode = "Right";
+  const box = document.getElementById("controlsBox");
+  const values = {};
+  const captured = [];
+
+  function setBone(boneName, axis, val) {
+    const st = engine._getBoneState(boneName);
+    if (st) { st.euler[axis] = val; engine._applyBoneEuler(st); }
+    values[`${boneName}|${axis}`] = val;
+  }
+
+  function renderControls() {
+    box.innerHTML = "";
+    const sides = mode === "Both" ? ["Right", "Left"] : [mode];
+    sides.forEach((side) => {
+      SIDE_DEFS(side).forEach((item) => {
+        if (item.tag) {
+          const t = document.createElement("div");
+          t.className = "section-tag";
+          t.textContent = item.tag;
+          box.appendChild(t);
+          return;
+        }
+        const row = document.createElement("div");
+        row.className = "sl-row";
+        if (item.finger) {
+          const cur = Math.abs(values[`${item.finger}1|z`] || 0);
+          row.innerHTML = `<label>${item.label}</label><input type="range" min="0" max="1.57" step="0.02" value="${cur.toFixed(2)}"><span>${cur.toFixed(2)}</span>`;
+          const inp = row.querySelector("input");
+          const sp = row.querySelector("span");
+          inp.addEventListener("input", () => {
+            const v = parseFloat(inp.value) * item.sign;
+            setBone(`${item.finger}1`, "z", v);
+            setBone(`${item.finger}2`, "z", v);
+            setBone(`${item.finger}3`, "z", v * 0.85);
+            sp.textContent = parseFloat(inp.value).toFixed(2);
+          });
+        } else {
+          const key = `${item.bone}|${item.axis}`;
+          const cur = values[key] !== undefined ? values[key] : item.def;
+          row.innerHTML = `<label>${item.label}</label><input type="range" min="${item.min}" max="${item.max}" step="0.02" value="${cur.toFixed(2)}"><span>${cur.toFixed(2)}</span>`;
+          const inp = row.querySelector("input");
+          const sp = row.querySelector("span");
+          inp.addEventListener("input", () => {
+            const v = parseFloat(inp.value);
+            setBone(item.bone, item.axis, v);
+            sp.textContent = v.toFixed(2);
+          });
+        }
+        box.appendChild(row);
+      });
+    });
+  }
+
+  document.querySelectorAll("input[name=handMode]").forEach((r) => {
+    r.addEventListener("change", () => { mode = r.value; renderControls(); });
+  });
+  renderControls();
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    Object.keys(values).forEach(k => delete values[k]);
+    captured.length = 0;
+    document.getElementById("stepList").textContent = "Captured steps: 0";
+    document.getElementById("jsonOut").value = "";
+    engine.resetPose();
+    renderControls();
+  });
+
+  document.getElementById("btnAddStep").addEventListener("click", () => {
+    const step = [];
+    Object.entries(values).forEach(([k, v]) => {
+      const [bone, axis] = k.split("|");
+      step.push([bone, "rotation", axis, Number(v.toFixed(4)), v >= 0 ? "+" : "-"]);
+    });
+    if (!step.length) return;
+    captured.push(step);
+    document.getElementById("stepList").textContent = `Captured steps: ${captured.length}`;
+    document.getElementById("jsonOut").value = JSON.stringify({
+      term: (document.getElementById("signName").value || "NEW_SIGN").toUpperCase(),
+      category: (document.getElementById("signName").value || "").includes(" ") ? "PHRASE" : "WORD",
+      keyframes: captured
+    }, null, 2);
+  });
+
+  document.getElementById("btnPreview").addEventListener("click", () => {
+    if (!captured.length) return;
+    engine.resetPose();
+    engine.enqueueKeyframes(captured, (document.getElementById("signName").value || "PREVIEW").toUpperCase());
+  });
+
+  document.getElementById("btnCopyJson").addEventListener("click", async () => {
+    const txt = document.getElementById("jsonOut").value;
+    if (!txt) return;
+    await navigator.clipboard.writeText(txt);
+    alert("Copied! Paste it in chat or dictionary.php.");
+  });
+});
+</script>
+</body>
+</html>
