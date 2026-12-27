@@ -173,11 +173,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=9"></script>
-  <script src="assets/js/lexicon-data.js?v=9"></script>
-  <script src="assets/js/nlp-isl.js?v=9"></script>
-  <script src="assets/js/audio-arbiter.js?v=9"></script>
-  <script src="assets/js/avatar-engine.js?v=9"></script>
+  <script src="assets/js/animations-fallback.js?v=10"></script>
+  <script src="assets/js/lexicon-data.js?v=10"></script>
+  <script src="assets/js/nlp-isl.js?v=10"></script>
+  <script src="assets/js/audio-arbiter.js?v=10"></script>
+  <script src="assets/js/avatar-engine.js?v=10"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -279,10 +279,9 @@
       let recognition = null;
       let micActive = false;
       let micEngine = "none"; // "web" (online accurate) | "whisper" (offline local)
-      let committedTranscript = "";
+      let sessionBaseText = "";
+      let flushedWordsByIdx = new Map();
       let interimTimer = null;
-      let lastInterim = "";
-      let autoFlushedChunk = "";
 
       let micQueue = [];
       let micBusy = false;
@@ -326,8 +325,7 @@
         if (!micActive || micEngine === "whisper") return;
         micEngine = "whisper";
         if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
-        lastInterim = "";
-        autoFlushedChunk = "";
+        flushedWordsByIdx.clear();
         if (recognition) { try { recognition.stop(); } catch (_) {} }
         if (!arbiter) {
           audioStatus.textContent = "Offline audio engine unavailable.";
@@ -351,10 +349,12 @@
         recognition = new SR();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 3;
+        recognition.maxAlternatives = 1;
         recognition.lang = micLang.value || "en-IN";
 
         recognition.onstart = () => {
+          flushedWordsByIdx.clear();
+          sessionBaseText = speechBox.value.trim();
           if (micEngine === "web") {
             micState.textContent = "Live";
             micState.className = "badge bg-success";
@@ -368,11 +368,13 @@
             micState.className = "badge bg-danger";
             audioStatus.textContent = "Microphone permission blocked in browser.";
           } else if (ev.error === "network") {
-            // Internet dropped or unavailable -> automatically switch to local offline Whisper!
             switchToOfflineWhisper("No internet detected — switched seamlessly to offline Whisper mic.");
           }
         };
         recognition.onend = () => {
+          if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+          sessionBaseText = speechBox.value.trim();
+          flushedWordsByIdx.clear();
           if (micActive && micEngine === "web") {
             setTimeout(() => {
               if (!micActive || micEngine !== "web") return;
@@ -385,52 +387,61 @@
         };
         recognition.onresult = (event) => {
           if (micEngine !== "web") return;
-          let newlyFinal = "";
-          let interim = "";
+          if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
+
+          // 1) Rebuild textbox cleanly from sessionBaseText + results[] — NEVER duplicates!
+          const allParts = [];
+          for (let i = 0; i < event.results.length; i++) {
+            const txt = (event.results[i][0] && event.results[i][0].transcript || "").trim();
+            if (txt) allParts.push(txt);
+          }
+          const sessionText = allParts.join(" ").trim();
+          speechBox.value = sessionBaseText ? (sessionBaseText + " " + sessionText).trim() : sessionText;
+
+          // 2) Flush ONLY unseen words per utterance index (punctuation/capitalization changes cannot cause repeats!)
+          let hasPendingInterim = false;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
-            const best = (res[0] && res[0].transcript) || "";
-            if (res.isFinal) newlyFinal += best + " ";
-            else interim += best + " ";
+            const txt = (res[0] && res[0].transcript || "").trim();
+            if (!txt) continue;
+            const words = txt.split(/\s+/);
+            const sent = flushedWordsByIdx.get(i) || 0;
+
+            if (res.isFinal) {
+              if (words.length > sent) {
+                const delta = words.slice(sent).join(" ");
+                flushedWordsByIdx.set(i, words.length);
+                flushLiveChunk(delta);
+              }
+            } else {
+              hasPendingInterim = true;
+              // Flush smoothly during long sentences (4+ new words, hold back trailing unstable word)
+              if (words.length - sent >= 4) {
+                const upto = words.length - 1;
+                const delta = words.slice(sent, upto).join(" ");
+                flushedWordsByIdx.set(i, upto);
+                flushLiveChunk(delta);
+              }
+            }
           }
-          if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
-          if (newlyFinal.trim()) {
-            let delta = newlyFinal.trim();
-            if (autoFlushedChunk && delta.toLowerCase().startsWith(autoFlushedChunk.toLowerCase())) {
-              delta = delta.slice(autoFlushedChunk.length).trim();
-              autoFlushedChunk = "";
-            }
-            if (delta) {
-              committedTranscript = (committedTranscript + " " + delta).trim();
-              flushLiveChunk(delta);
-            }
-            speechBox.value = (committedTranscript + " " + interim.trim()).trim();
-            lastInterim = "";
-          } else if (interim.trim()) {
-            const cur = interim.trim();
-            speechBox.value = (committedTranscript + " " + cur).trim();
-            lastInterim = cur;
-            const pendingPart = (autoFlushedChunk && cur.toLowerCase().startsWith(autoFlushedChunk.toLowerCase()))
-              ? cur.slice(autoFlushedChunk.length).trim()
-              : cur;
-            const pWords = pendingPart ? pendingPart.split(/\s+/) : [];
-            if (pWords.length >= 3) {
-              const ready = pWords.slice(0, pWords.length - 1).join(" ");
-              autoFlushedChunk = (autoFlushedChunk ? autoFlushedChunk + " " : "") + ready;
-              committedTranscript = (committedTranscript + " " + ready).trim();
-              flushLiveChunk(ready);
-            }
+
+          // 3) Flush remaining interim words cleanly after a 700ms pause
+          if (hasPendingInterim) {
+            const resultsRef = event.results;
             interimTimer = setTimeout(() => {
-              if (!micActive || micEngine !== "web" || !lastInterim) return;
-              const chunk = lastInterim;
-              const rest = (autoFlushedChunk && chunk.toLowerCase().startsWith(autoFlushedChunk.toLowerCase()))
-                ? chunk.slice(autoFlushedChunk.length).trim()
-                : chunk;
-              if (!rest) return;
-              autoFlushedChunk = chunk;
-              committedTranscript = (committedTranscript + " " + rest).trim();
-              lastInterim = "";
-              flushLiveChunk(rest);
+              if (!micActive || micEngine !== "web") return;
+              for (let i = 0; i < resultsRef.length; i++) {
+                const res = resultsRef[i];
+                if (res.isFinal) continue;
+                const txt = (res[0] && res[0].transcript || "").trim();
+                if (!txt) continue;
+                const words = txt.split(/\s+/);
+                const sent = flushedWordsByIdx.get(i) || 0;
+                if (words.length > sent) {
+                  flushedWordsByIdx.set(i, words.length);
+                  flushLiveChunk(words.slice(sent).join(" "));
+                }
+              }
             }, 700);
           }
         };
@@ -626,9 +637,8 @@
         whisperHintShown = false;
         lastMicText = "";
         micQueue = [];
-        committedTranscript = speechBox.value.trim();
-        lastInterim = "";
-        autoFlushedChunk = "";
+        sessionBaseText = speechBox.value.trim();
+        flushedWordsByIdx.clear();
         micActive = true;
 
         // Prefer accurate online SpeechRecognition when internet is available;
@@ -649,10 +659,6 @@
       document.getElementById("btnMicOff").addEventListener("click", () => {
         micActive = false;
         if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
-        if (lastInterim.trim()) {
-          flushLiveChunk(lastInterim.trim());
-          lastInterim = "";
-        }
         if (recognition) { try { recognition.stop(); } catch (_) {} }
         if (arbiter) arbiter.stopExternalMic();
         micEngine = "none";
@@ -664,9 +670,8 @@
       });
 
       document.getElementById("btnClear").addEventListener("click", () => {
-        committedTranscript = "";
-        lastInterim = "";
-        autoFlushedChunk = "";
+        sessionBaseText = "";
+        flushedWordsByIdx.clear();
         if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
         micQueue = [];
         internalQueue = [];
