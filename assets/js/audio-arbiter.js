@@ -1,24 +1,19 @@
 /**
- * Dual-Source Web Audio Arbiter (External Mic + Internal Device/Tab Audio)
- * -----------------------------------------------------------------------
- * Intelligently monitors BOTH:
+ * Dual-Source Web Audio Arbiter (100% Offline External Mic + Internal Tab Audio)
+ * ------------------------------------------------------------------------------
+ * Intelligently monitors & streams BOTH:
  *   1. External Microphone (getUserMedia with echoCancellation + noiseSuppression)
+ *      -> VAD-gated MediaRecorder chunks for local offline Whisper (NO Google cloud needed!)
  *   2. Internal Device/Tab Audio (getDisplayMedia audio track, optional)
- *
- * Echo-free design:
- *   - Internal tab audio is ONLY analyzed (AnalyserNode) and recorded for Whisper
- *     transcription — it is NEVER re-routed to ctx.destination, so YouTube/video
- *     audio plays once with zero echo or double-audio feedback.
+ *      -> Analyzed ONLY (NEVER routed to ctx.destination -> zero speaker echo!)
  *
  * Features:
- *   - Real-Time Chunk Tracking: remembers whether speech occurred ANYWHERE inside
- *     the 2.2s recording window (not just at the exact instant onstop fires).
+ *   - 100% Offline Mic: emits standalone WebM/Opus chunks whenever speech is heard,
+ *     flushing early on ~650ms pause (or every 2.2s max) for responsive live signing.
  *   - Pause / Resume: explicit pauseInternalAudio() / resumeInternalAudio() lets
  *     the user pause YouTube signing anytime and speak in between to interrupt.
  *   - Speech vs Music/Noise Gate: checks 300-3400 Hz speech-band ratio AND
  *     syllable-level amplitude modulation variance so steady music/hum is ignored.
- *   - Smooth Intervention: external voice takes priority automatically with
- *     1.2s hang-time (prevents choppy flapping).
  *   - Echo Bleed Guard: ignores weak mic energy while internal audio is loud.
  */
 (function (global) {
@@ -28,6 +23,7 @@
     constructor(options = {}) {
       this.onState = options.onState || null;                 // ({ mode, activeSource, extLevel, intLevel, isMusic, extSpeech, intSpeech, intPaused, message })
       this.onInternalChunk = options.onInternalChunk || null; // (blob) => void
+      this.onExternalChunk = options.onExternalChunk || null; // (blob) => void (100% offline mic!)
       this.ctx = null;
       this.extStream = null;
       this.intStream = null;
@@ -43,6 +39,8 @@
       this.lastIntSpeechMs = 0;
       this.hangTimeMs = 1200; // smooth anti-flapping hold after external voice stops
       this.mode = "IDLE";
+
+      // Internal tab audio recorder state
       this.intRecorder = null;
       this.intChunkTimer = null;
       this.intStopTimer = null;
@@ -52,6 +50,17 @@
       this._chunkSawSpeech = false;
       this._chunkWasInterrupted = false;
       this._discardCurrentChunk = false;
+
+      // External offline mic recorder state
+      this.extRecorder = null;
+      this.extChunkTimer = null;
+      this.extStopTimer = null;
+      this.extChunkActive = false;
+      this.extChunkMs = 2200;
+      this._extChunkSawSpeech = false;
+      this._extChunkStartedMs = 0;
+      this._extLastSpeechInChunkMs = 0;
+
       this.extRunning = false;
       this.intRunning = false;
       this._lastEmitMs = 0;
@@ -69,8 +78,18 @@
       return this.ctx;
     }
 
+    _pickMime() {
+      if (typeof MediaRecorder === "undefined") return "";
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) return "audio/webm;codecs=opus";
+      if (MediaRecorder.isTypeSupported("audio/webm")) return "audio/webm";
+      return "";
+    }
+
     async startExternalMic() {
       if (this.extRunning) return { ok: true };
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return { ok: false, error: "Microphone API not available in this browser." };
+      }
       try {
         const ctx = this._ensureContext();
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -85,9 +104,11 @@
         const src = ctx.createMediaStreamSource(stream);
         this.extAnalyser = ctx.createAnalyser();
         this.extAnalyser.fftSize = 1024;
-        this.extAnalyser.smoothingTimeConstant = 0.6;
+        this.extAnalyser.smoothingTimeConstant = 0.55;
         src.connect(this.extAnalyser);
         this.extRunning = true;
+        this.extHistory = [];
+        this._startExternalRecorder(stream);
         this._startLoop();
         return { ok: true };
       } catch (err) {
@@ -95,8 +116,64 @@
       }
     }
 
+    _startExternalRecorder(stream) {
+      if (!this.onExternalChunk || typeof MediaRecorder === "undefined") return;
+      this.extChunkActive = true;
+      const recordCycle = () => {
+        if (!this.extRunning || !this.extChunkActive) return;
+        let rec;
+        try {
+          const mime = this._pickMime();
+          rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        } catch (_) {
+          return;
+        }
+        const chunks = [];
+        this._extChunkSawSpeech = false;
+        this._extChunkStartedMs = performance.now();
+        this._extLastSpeechInChunkMs = 0;
+
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        rec.onstop = () => {
+          const sawSpeech = this._extChunkSawSpeech;
+          if (chunks.length && sawSpeech && this.onExternalChunk) {
+            this.onExternalChunk(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+          }
+          if (this.extRunning && this.extChunkActive) {
+            this.extChunkTimer = setTimeout(recordCycle, 35);
+          }
+        };
+        this.extRecorder = rec;
+        try {
+          rec.start();
+          this.extStopTimer = setTimeout(() => {
+            if (rec.state === "recording") {
+              try { rec.stop(); } catch (_) {}
+            }
+          }, this.extChunkMs);
+        } catch (_) {}
+      };
+      recordCycle();
+    }
+
     stopExternalMic() {
       this.extRunning = false;
+      this.extChunkActive = false;
+      if (this.extChunkTimer) {
+        clearTimeout(this.extChunkTimer);
+        this.extChunkTimer = null;
+      }
+      if (this.extStopTimer) {
+        clearTimeout(this.extStopTimer);
+        this.extStopTimer = null;
+      }
+      // Stops current recording; if speech happened, onstop still flushes final chunk!
+      if (this.extRecorder && this.extRecorder.state === "recording") {
+        try { this.extRecorder.stop(); } catch (_) {}
+      }
+      this.extRecorder = null;
       if (this.extStream) {
         this.extStream.getTracks().forEach((t) => t.stop());
         this.extStream = null;
@@ -127,7 +204,6 @@
           stream.getTracks().forEach((t) => t.stop());
           return { ok: false, error: "No audio track shared — tick 'Share tab audio' in the popup." };
         }
-        // Drop unnecessary video track cleanly to save CPU/RAM
         stream.getVideoTracks().forEach((t) => t.stop());
 
         const audioOnly = new MediaStream(audioTracks);
@@ -136,7 +212,7 @@
         this.intAnalyser = ctx.createAnalyser();
         this.intAnalyser.fftSize = 1024;
         this.intAnalyser.smoothingTimeConstant = 0.55;
-        // Analyze ONLY — do NOT connect to ctx.destination, otherwise YouTube audio plays twice (echo)!
+        // Analyze ONLY — never connect to ctx.destination (zero speaker echo!)
         src.connect(this.intAnalyser);
 
         audioTracks[0].onended = () => {
@@ -200,10 +276,8 @@
         if (!this.intRunning || !this.intChunkActive || this.intPaused) return;
         let rec;
         try {
-          const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-            ? "audio/webm;codecs=opus"
-            : "audio/webm";
-          rec = new MediaRecorder(stream, { mimeType: mime });
+          const mime = this._pickMime();
+          rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         } catch (_) {
           return;
         }
@@ -291,7 +365,6 @@
       }
       const rms = Math.sqrt(sumSq / time.length);
 
-      // Compute 300-3400 Hz speech band energy ratio vs total spectrum
       const binHz = this.ctx.sampleRate / analyser.fftSize;
       let speechE = 0;
       let totalE = 0;
@@ -304,15 +377,15 @@
       const speechRatio = totalE > 1 ? speechE / totalE : 0;
 
       history.push(rms);
-      if (history.length > 45) history.shift(); // ~1.5s sliding window
+      if (history.length > 45) history.shift();
       const mean = history.reduce((a, b) => a + b, 0) / history.length;
       const variance = history.reduce((a, b) => a + (b - mean) * (b - mean), 0) / history.length;
 
-      // Slightly more sensitive thresholds for compressed YouTube/tab audio
-      const loudEnough = isInternal ? rms > 0.011 : rms > 0.018;
-      const minRatio = isInternal ? 0.30 : 0.38;
-      const minVar = isInternal ? 0.00008 : 0.00014;
-      const strongRms = isInternal ? 0.032 : 0.05;
+      // Tuned for both laptop mics and compressed YouTube/tab audio
+      const loudEnough = isInternal ? rms > 0.011 : rms > 0.013;
+      const minRatio = isInternal ? 0.30 : 0.30;
+      const minVar = isInternal ? 0.00008 : 0.00008;
+      const strongRms = isInternal ? 0.032 : 0.032;
       const isSpeech = loudEnough && speechRatio >= minRatio && (variance >= minVar || rms > strongRms);
       const isMusic = loudEnough && !isSpeech;
       return { rms, speechRatio, variance, isSpeech, isMusic };
@@ -334,13 +407,31 @@
         this.extSmooth = this.extSmooth * 0.72 + ext.rms * 0.28;
         this.intSmooth = this.intSmooth * 0.72 + intl.rms * 0.28;
 
-        // Echo bleed protection: ignore weak mic bleed while internal audio is loud
         const extValidSpeech = ext.isSpeech && !(intl.rms > 0.06 && ext.rms < intl.rms * 0.65);
 
         if (extValidSpeech) {
           this.lastExtSpeechMs = now;
+          this._extChunkSawSpeech = true;
+          this._extLastSpeechInChunkMs = now;
           if (this.intRunning && !this.intPaused) this._chunkWasInterrupted = true;
         }
+        // Early snappy utterance flush: if user finished speaking and paused ~650ms, send chunk immediately!
+        if (
+          this.extRunning &&
+          this.extRecorder &&
+          this.extRecorder.state === "recording" &&
+          this._extChunkSawSpeech &&
+          this._extLastSpeechInChunkMs > 0 &&
+          now - this._extLastSpeechInChunkMs > 650 &&
+          now - this._extChunkStartedMs > 600
+        ) {
+          if (this.extStopTimer) {
+            clearTimeout(this.extStopTimer);
+            this.extStopTimer = null;
+          }
+          try { this.extRecorder.stop(); } catch (_) {}
+        }
+
         if (intl.isSpeech && !this.intPaused) {
           this.lastIntSpeechMs = now;
           this._chunkSawSpeech = true;
@@ -350,13 +441,15 @@
         const intActive = now - this.lastIntSpeechMs < 750 && this.intRunning && !this.intPaused;
 
         let newMode = "IDLE";
-        let message = this.intRunning && !this.intPaused ? "Listening to internal audio…" : "Listening…";
+        let message = this.extRunning
+          ? "Offline mic listening…"
+          : (this.intRunning && !this.intPaused ? "Listening to internal audio…" : "Listening…");
         let activeSource = "NONE";
 
         if (this.intPaused && !extActive) {
           newMode = "INTERNAL_PAUSED";
           activeSource = "NONE";
-          message = "Internal audio paused — speak to interrupt.";
+          message = this.extRunning ? "Offline mic ready (internal audio paused)" : "Internal audio paused — speak to interrupt.";
         } else if (extActive && intActive) {
           newMode = "INTERVENTION";
           activeSource = "EXTERNAL";
@@ -364,7 +457,7 @@
         } else if (extActive) {
           newMode = "EXTERNAL_SPEECH";
           activeSource = "EXTERNAL";
-          message = "External mic active";
+          message = "Listening to your voice (offline)…";
         } else if (intActive) {
           newMode = "INTERNAL_SPEECH";
           activeSource = "INTERNAL";
