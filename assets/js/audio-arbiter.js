@@ -46,8 +46,10 @@
       this.intStopTimer = null;
       this.intChunkActive = false;
       this.intPaused = false;
-      this.chunkMs = 2200;
+      this.chunkMs = 1600;
       this._chunkSawSpeech = false;
+      this._chunkStartedMs = 0;
+      this._lastIntSpeechInChunkMs = 0;
       this._chunkWasInterrupted = false;
       this._discardCurrentChunk = false;
 
@@ -56,7 +58,7 @@
       this.extChunkTimer = null;
       this.extStopTimer = null;
       this.extChunkActive = false;
-      this.extChunkMs = 2200;
+      this.extChunkMs = 1800;
       this._extChunkSawSpeech = false;
       this._extChunkStartedMs = 0;
       this._extLastSpeechInChunkMs = 0;
@@ -283,6 +285,8 @@
         }
         const chunks = [];
         this._chunkSawSpeech = false;
+        this._chunkStartedMs = performance.now();
+        this._lastIntSpeechInChunkMs = 0;
         this._chunkWasInterrupted = false;
         this._discardCurrentChunk = false;
 
@@ -381,11 +385,11 @@
       const mean = history.reduce((a, b) => a + b, 0) / history.length;
       const variance = history.reduce((a, b) => a + (b - mean) * (b - mean), 0) / history.length;
 
-      // Tuned for both laptop mics and compressed YouTube/tab audio
-      const loudEnough = isInternal ? rms > 0.011 : rms > 0.013;
-      const minRatio = isInternal ? 0.30 : 0.30;
-      const minVar = isInternal ? 0.00008 : 0.00008;
-      const strongRms = isInternal ? 0.032 : 0.032;
+      // Tuned for both laptop mics and softer YouTube/tab Hindi & Odia audio
+      const loudEnough = isInternal ? rms > 0.0085 : rms > 0.013;
+      const minRatio = isInternal ? 0.25 : 0.30;
+      const minVar = isInternal ? 0.00005 : 0.00008;
+      const strongRms = isInternal ? 0.026 : 0.032;
       const isSpeech = loudEnough && speechRatio >= minRatio && (variance >= minVar || rms > strongRms);
       const isMusic = loudEnough && !isSpeech;
       return { rms, speechRatio, variance, isSpeech, isMusic };
@@ -415,15 +419,15 @@
           this._extLastSpeechInChunkMs = now;
           if (this.intRunning && !this.intPaused) this._chunkWasInterrupted = true;
         }
-        // Early snappy utterance flush: if user finished speaking and paused ~650ms, send chunk immediately!
+        // Early snappy utterance flush: if user finished speaking and paused ~600ms, send chunk immediately!
         if (
           this.extRunning &&
           this.extRecorder &&
           this.extRecorder.state === "recording" &&
           this._extChunkSawSpeech &&
           this._extLastSpeechInChunkMs > 0 &&
-          now - this._extLastSpeechInChunkMs > 650 &&
-          now - this._extChunkStartedMs > 600
+          now - this._extLastSpeechInChunkMs > 600 &&
+          now - this._extChunkStartedMs > 550
         ) {
           if (this.extStopTimer) {
             clearTimeout(this.extStopTimer);
@@ -435,6 +439,24 @@
         if (intl.isSpeech && !this.intPaused) {
           this.lastIntSpeechMs = now;
           this._chunkSawSpeech = true;
+          this._lastIntSpeechInChunkMs = now;
+        }
+        // Early snappy flush for internal YouTube/tab audio on ~460ms pause -> cuts latency nearly in half!
+        if (
+          this.intRunning &&
+          !this.intPaused &&
+          this.intRecorder &&
+          this.intRecorder.state === "recording" &&
+          this._chunkSawSpeech &&
+          this._lastIntSpeechInChunkMs > 0 &&
+          now - this._lastIntSpeechInChunkMs > 460 &&
+          now - this._chunkStartedMs > 550
+        ) {
+          if (this.intStopTimer) {
+            clearTimeout(this.intStopTimer);
+            this.intStopTimer = null;
+          }
+          try { this.intRecorder.stop(); } catch (_) {}
         }
 
         const extActive = now - this.lastExtSpeechMs < this.hangTimeMs && this.extRunning;

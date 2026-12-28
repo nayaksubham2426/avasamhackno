@@ -159,11 +159,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=12"></script>
-  <script src="assets/js/lexicon-data.js?v=12"></script>
-  <script src="assets/js/nlp-isl.js?v=12"></script>
-  <script src="assets/js/audio-arbiter.js?v=12"></script>
-  <script src="assets/js/avatar-engine.js?v=12"></script>
+  <script src="assets/js/animations-fallback.js?v=23"></script>
+  <script src="assets/js/lexicon-data.js?v=13"></script>
+  <script src="assets/js/nlp-isl.js?v=13"></script>
+  <script src="assets/js/audio-arbiter.js?v=21"></script>
+  <script src="assets/js/avatar-engine.js?v=29"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -574,6 +574,8 @@
         : null;
 
       micLang.addEventListener("change", () => {
+        internalQueue = [];
+        lastInternalText = "";
         if (recognition) {
           recognition.lang = micLang.value;
           if (micActive && micEngine === "web") {

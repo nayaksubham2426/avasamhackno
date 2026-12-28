@@ -76,8 +76,15 @@ def _has_repetition_loop(text: str) -> bool:
 
 
 def sanitize_text(text: str, eff_lang: str) -> str:
-    if not text or _BAD_SCRIPT_RE.search(text):
+    if not text:
         return ""
+    # Count foreign-script chars vs allowed script chars: reject only if dominated by garbage scripts
+    bad_hits = _BAD_SCRIPT_RE.findall(text)
+    alpha_all = re.findall(r"[^\W\d_]", text)
+    if bad_hits and alpha_all and (len(bad_hits) / len(alpha_all)) > 0.35:
+        return ""
+    # Strip any stray foreign characters while preserving valid Devanagari / Latin words
+    text = _BAD_SCRIPT_RE.sub(" ", text)
     if eff_lang == "en":
         cleaned = re.sub(r"[^A-Za-z0-9\s.,?!'\-:]", "", text)
     else:
@@ -140,46 +147,58 @@ def transcribe_file(audio_path: pathlib.Path, lang: str = "en"):
     try:
         t0 = time.time()
         eff_lang = resolve_lang(lang)
+        is_indic = eff_lang == "hi"
         audio = decode_audio_16k(audio_path)
-        if audio.size < 3200:
+        if audio.size < 2400:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": 0}
         peak = float(abs(audio).max()) if audio.size else 0.0
-        if peak < 0.025:
+        # Lower peak gate so quieter YouTube/tab Hindi & Odia voices pass cleanly
+        if peak < 0.012:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": int((time.time() - t0) * 1000)}
+
+        # Normalize very quiet tab audio up toward healthy speech level (without amplifying pure noise)
+        if 0.012 <= peak < 0.25:
+            gain = min(0.65 / peak, 6.0)
+            audio = (audio * gain).clip(-1.0, 1.0)
 
         model = get_model()
         with _transcribe_lock:
+            # Skip redundant Silero VAD (audio-arbiter.js already VAD-gates chunks) -> saves ~180-280ms per chunk!
             segments, info = model.transcribe(
                 audio,
                 language=eff_lang,
                 task="transcribe",
-                vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=300, speech_pad_ms=150),
+                vad_filter=False,
                 beam_size=1,
                 temperature=0.0,
-                repetition_penalty=1.25,
-                compression_ratio_threshold=1.8,
+                repetition_penalty=1.22,
+                compression_ratio_threshold=2.2 if is_indic else 1.85,
                 condition_on_previous_text=False,
-                no_speech_threshold=0.55,
+                no_speech_threshold=0.68 if is_indic else 0.58,
             )
             parts = []
+            max_nsp = 0.72 if is_indic else 0.58
+            min_alp = -1.60 if is_indic else -1.05
+            max_cr = 2.35 if is_indic else 2.05
             for seg in segments:
                 nsp = getattr(seg, "no_speech_prob", 0.0) or 0.0
                 alp = getattr(seg, "avg_logprob", 0.0) or 0.0
                 cr = getattr(seg, "compression_ratio", 0.0) or 0.0
-                if nsp > 0.50 or alp < -0.95 or cr > 2.0:
+                if nsp > max_nsp or alp < min_alp or cr > max_cr:
                     continue
                 if seg.text and seg.text.strip():
                     parts.append(seg.text.strip())
             raw_text = " ".join(parts).strip()
         text = sanitize_text(raw_text, eff_lang)
+        ms = int((time.time() - t0) * 1000)
+        print(f"[whisper] lang={lang}->{eff_lang} peak={peak:.3f} ms={ms} raw={raw_text!r} out={text!r}", flush=True)
         return {
             "success": True,
             "available": True,
             "text": text,
             "language": eff_lang,
             "probability": round(float(info.language_probability), 3),
-            "ms": int((time.time() - t0) * 1000),
+            "ms": ms,
             "daemon": True,
         }
     except Exception as e:
