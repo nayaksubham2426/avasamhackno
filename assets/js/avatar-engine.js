@@ -315,7 +315,7 @@
             let customShirtTex = null;
             if (isMegan) {
               const texLoader = new THREE.TextureLoader();
-              customShirtTex = texLoader.load("assets/img/megan_diffuse_sambhav.jpg?v=13");
+              customShirtTex = texLoader.load("assets/img/megan_diffuse_sambhav.jpg?v=14");
               customShirtTex.flipY = false;
               customShirtTex.encoding = THREE.sRGBEncoding;
               if (this.renderer && this.renderer.capabilities) {
