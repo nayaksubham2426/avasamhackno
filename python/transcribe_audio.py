@@ -14,8 +14,9 @@ _BAD_SCRIPT_RE = re.compile(
 )
 
 _STOP_HALLUCINATIONS = {
-    "", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching",
-    "thank you for watching", "thank you", "nahi", "nahin", "par", "time", "okay", "ok",
+    "", "mbc", "amara", "subtitles by", "thanks for watching",
+    "thank you for watching", "oh no", "la", "la la", "music",
+    "applause", "subscribe", "like and subscribe", "oh my god",
 }
 
 
@@ -36,12 +37,17 @@ def _has_repetition_loop(text: str) -> bool:
 
 
 def sanitize_text(text: str, eff_lang: str) -> str:
-    if not text or _BAD_SCRIPT_RE.search(text):
+    if not text:
         return ""
+    bad_hits = _BAD_SCRIPT_RE.findall(text)
+    alpha_all = re.findall(r"[^\W\d_]", text)
+    if bad_hits and alpha_all and (len(bad_hits) / len(alpha_all)) > 0.15:
+        return ""
+    text = _BAD_SCRIPT_RE.sub(" ", text)
     if eff_lang == "en":
         cleaned = re.sub(r"[^A-Za-z0-9\s.,?!'\-:]", "", text)
     else:
-        cleaned = re.sub(r"[^\u0900-\u097FA-Za-z0-9\s.,?!'\-:।]", "", text)
+        cleaned = re.sub(r"[^\u0900-\u097F\u0B00-\u0B7FA-Za-z0-9\s.,?!'\-:।]", "", text)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if _has_repetition_loop(cleaned):
         return ""
@@ -53,7 +59,7 @@ def sanitize_text(text: str, eff_lang: str) -> str:
     cleaned = " ".join(dedup)
     if cleaned.lower().strip(".,!? ") in _STOP_HALLUCINATIONS:
         return ""
-    return cleaned if len(re.findall(r"[\u0900-\u097FA-Za-z0-9]", cleaned)) >= 2 else ""
+    return cleaned if len(re.findall(r"[\u0900-\u097F\u0B00-\u0B7FA-Za-z0-9]", cleaned)) >= 2 else ""
 
 
 def decode_audio_16k(path: pathlib.Path):
@@ -83,6 +89,7 @@ def main():
         return
     audio_path = pathlib.Path(sys.argv[1])
     eff_lang = resolve_lang(sys.argv[2] if len(sys.argv) > 2 else "en")
+    is_indic = eff_lang == "hi"
     if not audio_path.exists():
         print(json.dumps({"success": False, "available": False, "error": "Audio file missing"}))
         return
@@ -93,26 +100,36 @@ def main():
         return
     try:
         audio = decode_audio_16k(audio_path)
-        if audio.size < 3200:
+        if audio.size < 2400:
             print(json.dumps({"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0}))
             return
+        peak = float(abs(audio).max()) if audio.size else 0.0
+        if peak < 0.06:
+            print(json.dumps({"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0}))
+            return
+        if 0.06 <= peak < 0.25:
+            audio = (audio * min(0.65 / peak, 3.2)).clip(-1.0, 1.0)
         model = WhisperModel("tiny", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
         segments, info = model.transcribe(
             audio,
             language=eff_lang,
             task="transcribe",
-            vad_filter=True,
-            vad_parameters=dict(min_silence_duration_ms=300, speech_pad_ms=150),
+            vad_filter=False,
+            without_timestamps=True,
             beam_size=1,
+            best_of=1,
             temperature=0.0,
-            repetition_penalty=1.25,
-            compression_ratio_threshold=1.8,
+            repetition_penalty=1.22,
+            compression_ratio_threshold=2.2 if is_indic else 1.85,
             condition_on_previous_text=False,
-            no_speech_threshold=0.55,
+            no_speech_threshold=0.62 if is_indic else 0.58,
         )
+        max_nsp = 0.65 if is_indic else 0.58
+        min_alp = -1.65 if is_indic else -1.00
+        max_cr = 2.25 if is_indic else 2.00
         parts = []
         for seg in segments:
-            if (getattr(seg, "no_speech_prob", 0.0) or 0.0) > 0.50 or (getattr(seg, "avg_logprob", 0.0) or 0.0) < -0.95 or (getattr(seg, "compression_ratio", 0.0) or 0.0) > 2.0:
+            if (getattr(seg, "no_speech_prob", 0.0) or 0.0) > max_nsp or (getattr(seg, "avg_logprob", 0.0) or 0.0) < min_alp or (getattr(seg, "compression_ratio", 0.0) or 0.0) > max_cr:
                 continue
             if seg.text and seg.text.strip():
                 parts.append(seg.text.strip())

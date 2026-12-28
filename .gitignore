@@ -17,3 +17,6 @@ raw_videos/
 *.log
 *.tmp
 *.bak
+
+# Large pre-trained ONNX weights (>100 MB exceeds GitHub single-file limit; included in local ZIP / auto-downloaded)
+python/models/e5_small_onnx/

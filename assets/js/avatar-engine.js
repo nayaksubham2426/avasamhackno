@@ -315,7 +315,7 @@
             let customShirtTex = null;
             if (isMegan) {
               const texLoader = new THREE.TextureLoader();
-              customShirtTex = texLoader.load("assets/img/megan_diffuse_sambhav.jpg?v=12");
+              customShirtTex = texLoader.load("assets/img/megan_diffuse_sambhav.jpg?v=13");
               customShirtTex.flipY = false;
               customShirtTex.encoding = THREE.sRGBEncoding;
               if (this.renderer && this.renderer.capabilities) {
@@ -1117,28 +1117,34 @@
         global.SambhavAvatarNLP.EXPRESSION_META[exprKey];
       const addExprBones = !touchesHeadOrNeck && exprMeta && (exprMeta.neck || exprMeta.head);
 
-      const remapLegacyRest = (cmd) => {
-        if (!Array.isArray(cmd) || cmd.length < 4 || cmd[1] !== "rotation") return cmd;
-        const [bone, , axis, valRaw] = cmd;
-        const val = Number(valRaw);
-        if (bone === "mixamorigLeftArm" && axis === "z" && Math.abs(val - (-1.0472)) < 0.04) {
-          return [bone, "rotation", "z", -1.32, "-"];
-        }
-        if (bone === "mixamorigRightArm" && axis === "z" && Math.abs(val - 1.0472) < 0.04) {
-          return [bone, "rotation", "z", 1.32, "+"];
-        }
-        if (bone === "mixamorigLeftForeArm" && axis === "y" && Math.abs(val - (-2.0944)) < 0.06) {
-          return [bone, "rotation", "y", -0.14, "-"];
-        }
-        if (bone === "mixamorigRightForeArm" && axis === "y" && Math.abs(val - 2.0944) < 0.06) {
-          return [bone, "rotation", "y", 0.14, "+"];
-        }
-        return cmd;
-      };
-
       const clonedSteps = steps
         .filter((s) => Array.isArray(s))
-        .map((step) => step.map((cmd) => (Array.isArray(cmd) ? remapLegacyRest([...cmd]) : cmd)));
+        .map((step) => step.map((cmd) => (Array.isArray(cmd) ? [...cmd] : cmd)));
+
+      // Standard raised chest-height signing-ready pose (original SignKit arm frame):
+      // Many alphabets (A-Z) and signs (e.g. PERSON, YOU) assume the active hand is already raised
+      // in front of the chest. Inject the standard arm-raise ONLY for sides the sign uses when
+      // step[0] omits those arm axes, so hands ALWAYS lift UP above the pocket before signing!
+      if (clonedSteps.length > 0) {
+        const s0 = clonedSteps[0];
+        const usesRight = clonedSteps.some(
+          (st) => st.some((c) => Array.isArray(c) && String(c[0] || "").startsWith("mixamorigRight"))
+        );
+        const usesLeft = clonedSteps.some(
+          (st) => st.some((c) => Array.isArray(c) && String(c[0] || "").startsWith("mixamorigLeft"))
+        );
+        const hasCmd = (bone, axis) =>
+          s0.some((c) => Array.isArray(c) && c[0] === bone && c[1] === "rotation" && c[2] === axis);
+
+        if (usesRight) {
+          if (!hasCmd("mixamorigRightArm", "z")) s0.push(["mixamorigRightArm", "rotation", "z", 1.0472, "-"]);
+          if (!hasCmd("mixamorigRightForeArm", "y")) s0.push(["mixamorigRightForeArm", "rotation", "y", 2.0944, "+"]);
+        }
+        if (usesLeft) {
+          if (!hasCmd("mixamorigLeftArm", "z")) s0.push(["mixamorigLeftArm", "rotation", "z", -1.0472, "+"]);
+          if (!hasCmd("mixamorigLeftForeArm", "y")) s0.push(["mixamorigLeftForeArm", "rotation", "y", -2.0944, "-"]);
+        }
+      }
 
       if (addExprBones && clonedSteps.length > 0) {
         const inject = (targetStep, neckVals, headVals) => {

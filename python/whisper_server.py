@@ -39,8 +39,9 @@ _BAD_SCRIPT_RE = re.compile(
 )
 
 _STOP_HALLUCINATIONS = {
-    "", "you", "bye", "mbc", "amara", "subtitles by", "thanks for watching",
-    "thank you for watching", "thank you", "nahi", "nahin", "par", "time", "okay", "ok",
+    "", "mbc", "amara", "subtitles by", "thanks for watching",
+    "thank you for watching", "oh no", "la", "la la", "music",
+    "applause", "subscribe", "like and subscribe", "oh my god",
 }
 
 
@@ -78,17 +79,17 @@ def _has_repetition_loop(text: str) -> bool:
 def sanitize_text(text: str, eff_lang: str) -> str:
     if not text:
         return ""
-    # Count foreign-script chars vs allowed script chars: reject only if dominated by garbage scripts
+    # Reject immediately if >15% of letters are foreign garbage scripts (Chinese/Arabic/Korean/Russian/etc.)
     bad_hits = _BAD_SCRIPT_RE.findall(text)
     alpha_all = re.findall(r"[^\W\d_]", text)
-    if bad_hits and alpha_all and (len(bad_hits) / len(alpha_all)) > 0.35:
+    if bad_hits and alpha_all and (len(bad_hits) / len(alpha_all)) > 0.15:
         return ""
-    # Strip any stray foreign characters while preserving valid Devanagari / Latin words
+    # Strip any stray foreign characters while preserving valid Devanagari / Odia / Latin words
     text = _BAD_SCRIPT_RE.sub(" ", text)
     if eff_lang == "en":
         cleaned = re.sub(r"[^A-Za-z0-9\s.,?!'\-:]", "", text)
     else:
-        cleaned = re.sub(r"[^\u0900-\u097FA-Za-z0-9\s.,?!'\-:।]", "", text)
+        cleaned = re.sub(r"[^\u0900-\u097F\u0B00-\u0B7FA-Za-z0-9\s.,?!'\-:।]", "", text)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if _has_repetition_loop(cleaned):
         return ""
@@ -103,7 +104,7 @@ def sanitize_text(text: str, eff_lang: str) -> str:
     low = cleaned.lower().strip(".,!? ")
     if low in _STOP_HALLUCINATIONS:
         return ""
-    if len(re.findall(r"[\u0900-\u097FA-Za-z0-9]", cleaned)) < 2:
+    if len(re.findall(r"[\u0900-\u097F\u0B00-\u0B7FA-Za-z0-9]", cleaned)) < 2:
         return ""
     return cleaned
 
@@ -152,46 +153,52 @@ def transcribe_file(audio_path: pathlib.Path, lang: str = "en"):
         if audio.size < 2400:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": 0}
         peak = float(abs(audio).max()) if audio.size else 0.0
-        # Lower peak gate so quieter YouTube/tab Hindi & Odia voices pass cleanly
-        if peak < 0.012:
+        # Reject quiet background songs, TV, and room hum (real voice peaks ~0.20-0.95)
+        if peak < 0.06:
             return {"success": True, "available": True, "text": "", "language": eff_lang, "probability": 0.0, "ms": int((time.time() - t0) * 1000)}
 
-        # Normalize very quiet tab audio up toward healthy speech level (without amplifying pure noise)
-        if 0.012 <= peak < 0.25:
-            gain = min(0.65 / peak, 6.0)
+        # Normalize modest speech up cleanly without boosting background noise
+        if 0.06 <= peak < 0.25:
+            gain = min(0.65 / peak, 3.2)
             audio = (audio * gain).clip(-1.0, 1.0)
 
         model = get_model()
         with _transcribe_lock:
-            # Skip redundant Silero VAD (audio-arbiter.js already VAD-gates chunks) -> saves ~180-280ms per chunk!
             segments, info = model.transcribe(
                 audio,
                 language=eff_lang,
                 task="transcribe",
                 vad_filter=False,
+                without_timestamps=True,
                 beam_size=1,
+                best_of=1,
                 temperature=0.0,
                 repetition_penalty=1.22,
                 compression_ratio_threshold=2.2 if is_indic else 1.85,
                 condition_on_previous_text=False,
-                no_speech_threshold=0.68 if is_indic else 0.58,
+                no_speech_threshold=0.62 if is_indic else 0.58,
             )
             parts = []
-            max_nsp = 0.72 if is_indic else 0.58
-            min_alp = -1.60 if is_indic else -1.05
-            max_cr = 2.35 if is_indic else 2.05
+            dropped = []
+            max_nsp = 0.65 if is_indic else 0.58
+            min_alp = -1.65 if is_indic else -1.00
+            max_cr = 2.25 if is_indic else 2.00
             for seg in segments:
                 nsp = getattr(seg, "no_speech_prob", 0.0) or 0.0
                 alp = getattr(seg, "avg_logprob", 0.0) or 0.0
                 cr = getattr(seg, "compression_ratio", 0.0) or 0.0
+                stxt = (seg.text or "").strip()
                 if nsp > max_nsp or alp < min_alp or cr > max_cr:
+                    if stxt:
+                        dropped.append(f"{stxt!r}(nsp={nsp:.2f},alp={alp:.2f},cr={cr:.2f})")
                     continue
-                if seg.text and seg.text.strip():
-                    parts.append(seg.text.strip())
+                if stxt:
+                    parts.append(stxt)
             raw_text = " ".join(parts).strip()
         text = sanitize_text(raw_text, eff_lang)
         ms = int((time.time() - t0) * 1000)
-        print(f"[whisper] lang={lang}->{eff_lang} peak={peak:.3f} ms={ms} raw={raw_text!r} out={text!r}", flush=True)
+        drop_info = f" dropped=[{'; '.join(dropped)}]" if dropped else ""
+        print(f"[whisper] lang={lang}->{eff_lang} peak={peak:.3f} ms={ms} raw={raw_text!r} out={text!r}{drop_info}", flush=True)
         return {
             "success": True,
             "available": True,

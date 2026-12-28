@@ -129,7 +129,7 @@
     "agar", "phir", "fir", "ye", "yeh", "woh", "wo", "ek", "ji", "re", "be", "kahan", "kaha",
     "है", "हैं", "हूँ", "हूं", "हु", "हो", "था", "थी", "थे", "हुआ", "हुई", "हुए",
     "रहा", "रही", "रहे", "आ", "आया", "आयी", "आए", "लिया", "दिया", "किया",
-    "करूंगा", "करूंगी", "करूँगा", "करूँगी", "करेंगे", "करेगा", "करेगी", "करोगे", "करना", "करने", "करो", "करता", "करती", "करते",
+    "करूंगा", "करूंगी", "करूँगा", "करूँगी", "करेंगे", "करेगा", "करेगी", "करोगे", "करना", "करने", "करो", "करता", "करती", "करते", "कीजिए", "किजिए", "किये", "करिये", "kijiye", "kijie", "kariye",
     "पास", "लगी", "लगा", "लगे", "सब", "कुछ", "कोई", "बहुत", "थोड़ा", "तो", "ने",
     "का", "की", "के", "को", "में", "से", "पे", "पर", "भी", "और", "यह", "वह", "एक", "जी",
     "achhi", "achi", "achh", "achha", "achanti", "achhanti", "achhnti", "thila", "thili", "thile", "ku", "re", "ru",
@@ -162,6 +162,10 @@
     "paisa", "paani", "pani", "chai", "doodh", "bazar", "dost", "bapa", "mamu", "sanga",
     "katha", "jaga", "kyun", "kyu", "kahinki", "kauthi", "kouthi", "kie", "kalia", "subha",
     "nakhia", "nayak", "shubham", "patra", "mohanty", "dash", "sahoo", "swain", "behera",
+    "bata", "batao", "batana", "jiyunga", "jiyungi", "jiyenge", "jeena", "jina", "jiya",
+    "chalein", "saans", "saansein", "sans", "nava", "tere", "bina", "mera", "meri", "mere",
+    "dil", "pyaar", "pyar", "duniya", "zindagi", "jindagi", "khwab", "yaad", "aansu",
+    "gaana", "geet", "sangeet", "raat", "chaand", "tara", "aankhein", "safar", "manzil",
   ]);
 
   const GREET_ACK = new Set(["NAMASTE", "HELLO", "BYE", "WELCOME", "GOOD MORNING", "GOOD AFTERNOON", "THANK YOU", "SORRY", "YES"]);
@@ -196,7 +200,10 @@
     GOOD: "HAPPY", "GOOD MORNING": "HAPPY", "GOOD AFTERNOON": "HAPPY",
     YES: "HAPPY", CORRECT: "HAPPY", UNDERSTAND: "HAPPY",
     "ARE YOU FINE": "QUESTION_WH", WHAT: "QUESTION_WH", "WHAT IS YOUR NAME": "QUESTION_WH", HOW: "QUESTION_WH",
-    SORRY: "SAD", BAD: "SAD",
+    SORRY: "SAD", BAD: "SAD", SAD: "SAD", FORGET: "SAD",
+    MUSIC: "HAPPY", LOVE: "HAPPY", HAPPY: "HAPPY", PLEASE: "HAPPY", SHARE: "HAPPY", LEARN: "HAPPY", START: "HAPPY",
+    SLEEP: "NEUTRAL", WATER: "NEUTRAL", AGAIN: "NEUTRAL", PRACTICE: "NEUTRAL", PLACE: "NEUTRAL", BUSY: "NEGATIVE",
+    REMEMBER: "EMPHATIC", "PAY ATTENTION": "EMPHATIC", WORK: "EMPHATIC",
     WRONG: "NEGATIVE", NO: "NEGATIVE", DONT: "NEGATIVE", "DONT UNDERSTAND": "NEGATIVE",
   };
 
@@ -218,9 +225,10 @@
     if (!/^[a-z]+$/.test(s)) return s;
     return s
       .replace(/ph/g, "f").replace(/bh/g, "b").replace(/dh/g, "d").replace(/th/g, "t")
-      .replace(/kh/g, "k").replace(/gh/g, "g").replace(/sh/g, "s").replace(/zh/g, "j")
+      .replace(/kh/g, "k").replace(/gh/g, "g").replace(/jh/g, "j").replace(/sh/g, "s").replace(/zh/g, "j")
       .replace(/chh/g, "c").replace(/ch/g, "c").replace(/aa/g, "a").replace(/ee/g, "i")
-      .replace(/oo/g, "u").replace(/w/g, "v").replace(/z/g, "j").replace(/q/g, "k")
+      .replace(/oo/g, "u").replace(/ai/g, "e").replace(/au/g, "o").replace(/ou/g, "o")
+      .replace(/w/g, "v").replace(/z/g, "j").replace(/q/g, "k")
       .replace(/c([ei])/g, "s$1").replace(/c/g, "k").replace(/(.)\1+/g, "$1");
   }
 
@@ -307,7 +315,7 @@
     // 3. STRICT first-letter-guarded Levenshtein (len >= 5 only! <=1 for len 5-6, <=2 for len 7+)
     // Prevents short Hindi/Odia words like "samaj"->"samay", "haal"->"haan", "thak"->"thax"!
     if (tok.length < 5) return null;
-    const maxDist = tok.length >= 7 ? 2 : 1;
+    const maxDist = tok.length >= 9 ? 2 : 1;
     let bestDist = maxDist + 1;
     let bestInfo = null;
     for (const cand of tables.fuzzyPool) {
@@ -372,18 +380,20 @@
     // FOOD (khana, khaunga, khaungi, khayega, khayegi, khayenge, khaoge, khaibi, khauchi, khaila, bhuk, bhoka...)
     { re: /^kha+(?:a|e|i|o|u|ya|yi|ye|na|ne|ni|ta|ti|te|unga|ungi|oonga|oongi|yega|yegi|yenge|enge|ega|egi|oge|ogi|lo|li|le|ke|kar|c+hi|c+hu|c+hanti|la|lu|li|le|ba|bi|bu|be|baku)?$/, term: "FOOD", kind: "WORD", lang: "hi" },
     { re: /^(?:खा|भूख|भोज|नाश्त)/, term: "FOOD", kind: "WORD", lang: "hi" },
-    { re: /^(?:bhu+kh?|bho+kh?)(?:a|i|e|la|lag)?$/, term: "FOOD", kind: "WORD", lang: "hi" },
+    { re: /^(?:bhu+kh?|bho+kh?|bo+kh?)(?:a|i|e|la|lag)?$/, term: "FOOD", kind: "WORD", lang: "hi" },
     { re: /^(?:ଖା|ଭୋକ|ଭାତ)/, term: "FOOD", kind: "WORD", lang: "or" },
-    // UNDERSTAND (positive inflections only — negations are caught by phrase/multiMap rules first!)
+    // UNDERSTAND (positive inflections only — negations are caught by phrase/multiMap/post-collapse rules!)
     { re: /^(?:sama?jh)(?:a|e|i|o|u|na|ne|ni|ta|ti|te|unga|ungi|ega|egi|enge|oge|ogi|lo|li|le|kar)?$/, term: "UNDERSTAND", kind: "WORD", lang: "hi" },
     { re: /^(?:समझ)/, term: "UNDERSTAND", kind: "WORD", lang: "hi" },
-    { re: /^bujh(?:i(?:bi|bu|be|ba|li|lu|la|le|gali|galu|gala|gale|chhi|chi|chu|chhu|anti|parili|parilu|parila|parile)|a|e|o|u)$/, term: "UNDERSTAND", kind: "WORD", lang: "or" },
+    { re: /^bujh?(?:i(?:bi|bu|be|ba|li|lu|la|le|gali|galu|gala|gale|chhi|chi|chu|chhu|anti|parili|parilu|parila|parile)|a|e|o|u|il|ila)?$/, term: "UNDERSTAND", kind: "WORD", lang: "or" },
     { re: /^ବୁଝ(?:ିବି|ିବୁ|ିବେ|ିବା|ିଲି|ିଲୁ|ିଲ|ିଲେ|ିଗଲି|ିଗଲୁ|ିଗଲା|ୁଛି|ୁଛୁ|ୁଛନ୍ତି|ା ପଡ଼ିଲା)/, term: "UNDERSTAND", kind: "WORD", lang: "or" },
-    // WAIT
+    // WAIT (includes clipped Whisper forms: ruh, ruhnt, ruhant, ruhantu)
     { re: /^(?:ruk|thahr|thair|tham)(?:a|e|i|o|u|na|ne|ni|ta|ti|te|unga|ungi|ega|egi|enge|oge|ogi|iye|ja|jao|jaiye)?$/, term: "WAIT", kind: "WORD", lang: "hi" },
     { re: /^(?:रुक|ठहर|थम)/, term: "WAIT", kind: "WORD", lang: "hi" },
-    { re: /^(?:ruh(?:a|o|u|antu)|rahib(?:a|i|u|e)|apeks?hya?)$/, term: "WAIT", kind: "WORD", lang: "or" },
+    { re: /^(?:ru+h(?:a|o|u|nt|ntu|ant|antu)?|rahib(?:a|i|u|e)|apeks?hya?)$/, term: "WAIT", kind: "WORD", lang: "or" },
     { re: /^(?:ରୁହ|ରହିବ|ଅପେକ୍ଷା)/, term: "WAIT", kind: "WORD", lang: "or" },
+    // SORRY (includes noisy Whisper "maap" / "maaf" / "kshama")
+    { re: /^(?:maa?p|maa?f|ksh?ama|sorry)$/, term: "SORRY", kind: "WORD", lang: "hi" },
     // WANT
     { re: /^(?:chah|chaah)(?:a|e|i|o|u|iye|ie|eye|ta|ti|te|unga|ungi|ega|egi|enge|oge|ogi)?$/, term: "WANT", kind: "WORD", lang: "hi" },
     { re: /^(?:चाह|जरूर|ज़रूर|मांग|माँग)/, term: "WANT", kind: "WORD", lang: "hi" },
@@ -410,6 +420,27 @@
     let cleaned = hasSchoolPhrase
       ? seq.filter((x) => !(x.type === "WORD" && (x.term === "I" || x.term === "GO")))
       : seq.slice();
+
+    // Collapse redundant YOU / trailing confirmation tag NO ("aap thik ho na" / "आप कैसे हो") when "ARE YOU FINE" is present
+    const hasFinePhrase = cleaned.some((x) => x.type === "PHRASE" && x.term === "ARE YOU FINE");
+    if (hasFinePhrase) {
+      cleaned = cleaned.filter((x) => !(x.type === "WORD" && (x.term === "YOU" || (x.term === "NO" && /^(na|ना|nahi\s*na)$/i.test(x.source || "")))));
+    }
+
+    // Collapse UNDERSTAND + NO (e.g. "bujhila nahi", "mu bujili nahi", "samajh nahi") -> DONT UNDERSTAND
+    const hasUnd = cleaned.some((x) => x.term === "UNDERSTAND");
+    const hasNo = cleaned.some((x) => x.term === "NO");
+    if (hasUnd && hasNo) {
+      let replaced = false;
+      cleaned = cleaned.filter((x) => {
+        if (x.term === "UNDERSTAND" && !replaced) {
+          replaced = true;
+          return true;
+        }
+        if (x.term === "NO") return false;
+        return true;
+      }).map((x) => (x.term === "UNDERSTAND" ? { type: "PHRASE", term: "DONT UNDERSTAND", source: x.source, lang: x.lang, priority: 1, expression: SIGN_EXPRESSIONS["DONT UNDERSTAND"] || "CONFUSED" } : x));
+    }
 
     // Compound-verb cleanup: in Hindi/Odia, "samajh jaunga" / "samajh gaya" / "ruk jao"
     // use GO ("ja/gaya") purely as a tense/completion helper — drop redundant GO!
@@ -462,8 +493,8 @@
     return dedup([...bGreet, ...bTime, ...bSubj, ...bObj, ...bVerb, ...bNeg, ...bWh]);
   }
 
-  function process(rawText, dictionary) {
-    const trimmed = String(rawText || "").trim();
+  function process(rawText, dictionary, options) {
+    let trimmed = String(rawText || "").trim();
     if (!trimmed) {
       return {
         input: "", empty: true, clauses: [], sequence: [], matched: [],
@@ -471,6 +502,32 @@
         expression: "NEUTRAL", language: "en",
         meta: { intent: "EMPTY", questionType: "NONE", negation: false, tense: "PRESENT", entities: [], grammar: "ISL-SOV" },
       };
+    }
+
+    const hintLang = String((options && options.lang) || global.SAMBHAV_ACTIVE_LANG || "").toLowerCase();
+
+    // Pre-normalize common noisy Whisper tiny / hi-IN phonetic Odia & Hindi captures
+    trimmed = trimmed
+      .replace(/(?:सुभ|शुभ)\s+(?:सकाल|सकाळ)/g, "GOOD MORNING")
+      .replace(/धन्वाद/g, "THANK YOU")
+      .replace(/(?:अपन|आपण)क?\s+नाम\s+(?:कोन|कण|कौन)/g, "WHAT IS YOUR NAME")
+      .replace(/(?:अपन|आपण)\s+(?:केमेती|केमिति|केमति)\s+(?:अछती|अछंति|अछन्ति|आछन्ति)/g, "YOU HOW")
+      .replace(/(?:भुल|भूल)\s+(?:अछि|आछि|आची|अछी)/g, "BAD")
+      .replace(/(?:ठीक|टीक)\s+(?:अछि|आछि|आची|अछी)/g, "CORRECT")
+      .replace(/(?:टीके|टिके|टिक)\s+(?:रुहंतु|रुहंत|रुहो|रुह)/g, "WAIT")
+      .replace(/\b(?:bhoji\s*lee|bozi\s*ling|bhojili|bojhili|bujili)\b/gi, "UNDERSTAND")
+      .replace(/\b(?:dahtar\s*khana|daktar\s*khana|dahtar|daktar)\b/gi, "HOSPITAL")
+      .replace(/\bdr\.?\s+(?:ke\s*pa+s|kepa+s|krakash)\b/gi, "HOSPITAL")
+      .replace(/\b(?:mora|mor|mera|meri)\s+(?:naam|nam)\b/gi, "ME")
+      .replace(/\b(?:miranam|meranam|meranaam|moranam|miranaam)\b/gi, "ME")
+      .replace(/(?:laguchi|laguchhi|लगुछी|लगुची)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // In Hindi mode, Whisper tiny often outputs "khana" (खाना = FOOD) as "kaana"/"kana".
+    // In Odia mode (or unspecified), keep "kaana"/"kana" mapped to WHAT (କଅଣ).
+    if (hintLang === "hi") {
+      trimmed = trimmed.replace(/\b(?:ka+na+|kha+na+)\b/gi, "FOOD");
     }
 
     const tables = getTables();

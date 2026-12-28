@@ -1,72 +1,46 @@
 <?php
 /**
- * XAMPP PHP NLP-to-ISL Endpoint
- * -----------------------------
- * Calls python/isl_text_processor.py so your PHP/MySQL/Python backend
- * returns structured ISL gloss, non-manual expression tags, entities,
- * ambiguity warnings, and 5-level fallback resolution.
- *
- * Usage:
- *   GET  /sambhav-avatar/api/nlp.php?text=Hello+how+are+you
- *   POST /sambhav-avatar/api/nlp.php  {"text": "I don't understand"}
+ * XAMPP Proxy Endpoint for the Offline Trained Python ML NLP Server (127.0.0.1:8766)
+ * -----------------------------------------------------------------------------------
+ * Accepts JSON or form POST { text, lang } and returns calibrated ISL concept prediction,
+ * top-3 probabilities, OOV flag, back-translation text (for TTS verification), and latency ms.
  */
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
-$text = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $raw = file_get_contents('php://input');
-    $body = json_decode($raw, true);
-    if (is_array($body) && isset($body['text'])) {
-        $text = (string)$body['text'];
-    } elseif (isset($_POST['text'])) {
-        $text = (string)$_POST['text'];
-    }
-} elseif (isset($_GET['text'])) {
-    $text = (string)$_GET['text'];
-}
-
-$text = trim($text);
-if ($text === '') {
-    echo json_encode([
-        'success' => true,
-        'empty' => true,
-        'input' => '',
-        'sequence' => [],
-        'gloss' => '',
-        'ambiguousWarnings' => [],
-    ]);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode(['success' => false, 'available' => false, 'error' => 'Use POST with JSON body { text, lang }.']);
     exit;
 }
 
-$script = realpath(__DIR__ . '/../python/isl_text_processor.py');
-if (!$script || !file_exists($script)) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'NLP processor script not found']);
+$raw = file_get_contents('php://input');
+$data = json_decode($raw ?: '', true);
+if (!is_array($data)) {
+    $data = [
+        'text' => $_POST['text'] ?? '',
+        'lang' => $_POST['lang'] ?? 'auto',
+    ];
+}
+
+$payload = json_encode([
+    'text' => (string)($data['text'] ?? ''),
+    'lang' => preg_replace('/[^a-zA-Z\-]/', '', (string)($data['lang'] ?? 'auto')),
+], JSON_UNESCAPED_UNICODE);
+
+$ctx = stream_context_create([
+    'http' => [
+        'method'  => 'POST',
+        'header'  => "Content-Type: application/json\r\nContent-Length: " . strlen($payload) . "\r\n",
+        'content' => $payload,
+        'timeout' => 3,
+        'ignore_errors' => true,
+    ],
+]);
+
+$resp = @file_get_contents('http://127.0.0.1:8766/predict', false, $ctx);
+if ($resp === false) {
+    echo json_encode(['success' => false, 'available' => false, 'error' => 'NLP server offline (start python python/nlp_server.py).']);
     exit;
 }
 
-$pyCandidates = [
-    'C:\\Users\\DELL\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe',
-    'python',
-    'python3',
-];
-$py = 'python';
-foreach ($pyCandidates as $cand) {
-    if ($cand === 'python' || $cand === 'python3' || file_exists($cand)) {
-        $py = $cand;
-        break;
-    }
-}
-$cmd = 'set "PYTHONIOENCODING=utf-8" && ' . escapeshellarg($py) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($text) . ' 2>&1';
-$output = shell_exec($cmd);
-$decoded = json_decode((string)$output, true);
-
-if (!is_array($decoded)) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'NLP execution failed', 'raw' => $output]);
-    exit;
-}
-
-$decoded['success'] = true;
-echo json_encode($decoded, JSON_UNESCAPED_UNICODE);
+echo $resp;

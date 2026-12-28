@@ -630,6 +630,37 @@
         "ଶିକ୍ଷା",
         "ସ୍କୁଲ"
       ]
+    },
+    "PAY ATTENTION": {
+      "en": [
+        "pay attention",
+        "attention",
+        "focus",
+        "concentrate",
+        "look here",
+        "look straight",
+        "watch carefully",
+        "listen carefully"
+      ],
+      "hi": [
+        "????? ??",
+        "????? ??",
+        "??? ????",
+        "???? ????",
+        "????",
+        "dhyan do",
+        "dhyan se",
+        "idhar dekho",
+        "focus"
+      ],
+      "or": [
+        "????? ???",
+        "????? ???",
+        "???? ???",
+        "dhyana dia",
+        "ethaku dekha",
+        "sidha dekha"
+      ]
     }
   },
   "words": {
@@ -3121,6 +3152,628 @@
         "କେମିତି କରିବି",
         "କେମିତି ହେବ",
         "କେମିତି କର"
+      ]
+    },
+    "MUSIC": {
+      "en": [
+        "music",
+        "song",
+        "songs",
+        "sing",
+        "singing",
+        "melody",
+        "tune",
+        "audio",
+        "dance",
+        "dancing",
+        "concert",
+        "beat",
+        "beats",
+        "bgm",
+        "soundtrack",
+        "track",
+        "lyrics",
+        "radio"
+      ],
+      "hi": [
+        "?????",
+        "????",
+        "???",
+        "?? ???",
+        "?? ???",
+        "???",
+        "???",
+        "????",
+        "???????",
+        "????????",
+        "gaana",
+        "gana",
+        "geet",
+        "sangeet",
+        "music",
+        "dance",
+        "naach",
+        "nach",
+        "dhun",
+        "ga rahi",
+        "ga raha",
+        "baja"
+      ],
+      "or": [
+        "??????",
+        "???",
+        "???",
+        "???",
+        "???????",
+        "????????",
+        "gita",
+        "geeta",
+        "sangeeta",
+        "sangita",
+        "naacha",
+        "nacha",
+        "dance",
+        "music",
+        "gaiba",
+        "gauchhi",
+        "bajuchi"
+      ]
+    },
+    "LOVE": {
+      "en": [
+        "love",
+        "loving",
+        "loved",
+        "adore",
+        "affection",
+        "sweetheart",
+        "darling",
+        "heart",
+        "care",
+        "miss you"
+      ],
+      "hi": [
+        "?????",
+        "?????",
+        "???????",
+        "???",
+        "????",
+        "pyar",
+        "pyaar",
+        "prem",
+        "mohabbat",
+        "ishq",
+        "dil",
+        "chahat",
+        "lagav",
+        "pyaar karta",
+        "pyar karta"
+      ],
+      "or": [
+        "???????",
+        "?????",
+        "?????",
+        "????",
+        "bhalapaiba",
+        "bhala paiba",
+        "prema",
+        "sneha",
+        "hrudaya",
+        "mu tate bhalapae",
+        "bhalapae"
+      ]
+    },
+    "HAPPY": {
+      "en": [
+        "happy",
+        "joy",
+        "cheerful",
+        "smile",
+        "smiling",
+        "laugh",
+        "laughing",
+        "funny",
+        "haha",
+        "yay",
+        "glad",
+        "excited",
+        "fun",
+        "enjoy",
+        "enjoying"
+      ],
+      "hi": [
+        "???",
+        "????",
+        "?????",
+        "????",
+        "???????",
+        "???",
+        "????",
+        "????",
+        "khush",
+        "khushi",
+        "hasi",
+        "hasna",
+        "muskan",
+        "maza",
+        "maja",
+        "anand",
+        "masti",
+        "maze"
+      ],
+      "or": [
+        "????",
+        "?????",
+        "??",
+        "?????",
+        "???",
+        "khusi",
+        "khushi",
+        "ananda",
+        "hasa",
+        "hasiba",
+        "maja",
+        "masti",
+        "bhala laguchi"
+      ]
+    },
+    "SAD": {
+      "en": [
+        "sad",
+        "cry",
+        "crying",
+        "tears",
+        "depressed",
+        "unhappy",
+        "lonely",
+        "heartbroken",
+        "grief",
+        "upset"
+      ],
+      "hi": [
+        "????",
+        "????",
+        "????",
+        "????",
+        "?? ???",
+        "?? ???",
+        "?????",
+        "??",
+        "dukhi",
+        "udaas",
+        "udas",
+        "rona",
+        "ro raha",
+        "ro rahi",
+        "aansu",
+        "ansu",
+        "akela",
+        "gham"
+      ],
+      "or": [
+        "????",
+        "?????",
+        "?????",
+        "????????",
+        "???",
+        "???",
+        "dukha",
+        "dukhi",
+        "kanda",
+        "kandiba",
+        "luha",
+        "eka",
+        "manakhara"
+      ]
+    },
+    "SLEEP": {
+      "en": [
+        "sleep",
+        "sleeping",
+        "sleepy",
+        "nap",
+        "bedtime",
+        "tired",
+        "rest",
+        "goodnight",
+        "dream",
+        "dreaming"
+      ],
+      "hi": [
+        "????",
+        "????",
+        "?? ???",
+        "?? ???",
+        "?? ???",
+        "????",
+        "?? ???",
+        "????",
+        "????",
+        "sona",
+        "neend",
+        "nind",
+        "so jao",
+        "so raha",
+        "so rahi",
+        "thak gaya",
+        "thakan",
+        "aaram",
+        "sapna"
+      ],
+      "or": [
+        "?????",
+        "???",
+        "?????",
+        "???????",
+        "???",
+        "??????",
+        "soiba",
+        "nida",
+        "soichi",
+        "bisrama",
+        "thaka",
+        "swapna",
+        "nida laguchi"
+      ]
+    },
+    "WATER": {
+      "en": [
+        "water",
+        "drink",
+        "drinking",
+        "thirsty",
+        "thirst",
+        "hydration",
+        "glass of water",
+        "juice",
+        "tea",
+        "coffee",
+        "milk"
+      ],
+      "hi": [
+        "????",
+        "??",
+        "?????",
+        "????",
+        "??????",
+        "??????",
+        "???",
+        "???",
+        "paani",
+        "pani",
+        "jal",
+        "pyaas",
+        "pyas",
+        "peena",
+        "pina",
+        "pyasa",
+        "pyasi",
+        "chai",
+        "doodh"
+      ],
+      "or": [
+        "????",
+        "??",
+        "???",
+        "?????",
+        "??",
+        "?????",
+        "pani",
+        "paani",
+        "jala",
+        "shosha",
+        "sosa",
+        "piiba",
+        "piba",
+        "cha",
+        "kshira",
+        "sosa laguchi"
+      ]
+    },
+    "FORGET": {
+      "en": [
+        "forget",
+        "forgot",
+        "forgotten",
+        "forgetting",
+        "dont remember",
+        "missed it"
+      ],
+      "hi": [
+        "???",
+        "??? ???",
+        "??? ??",
+        "?????",
+        "??? ????",
+        "bhool",
+        "bhul",
+        "bhool gaya",
+        "bhul gaya",
+        "bhool gayi",
+        "yaad nahi"
+      ],
+      "or": [
+        "????",
+        "???????",
+        "??? ?????",
+        "bhuli",
+        "bhuligali",
+        "mane nahi",
+        "mane nahin"
+      ]
+    },
+    "AGAIN": {
+      "en": [
+        "again",
+        "repeat",
+        "once more",
+        "one more time",
+        "do again",
+        "say again"
+      ],
+      "hi": [
+        "??? ??",
+        "??????",
+        "?? ??? ??",
+        "??????",
+        "phir se",
+        "fir se",
+        "dobara",
+        "dubara",
+        "ek bar aur",
+        "repeat karo"
+      ],
+      "or": [
+        "????",
+        "?????",
+        "?? ???",
+        "???? ???",
+        "puni",
+        "authare",
+        "au thare",
+        "puni thare"
+      ]
+    },
+    "PLACE": {
+      "en": [
+        "place",
+        "location",
+        "spot",
+        "area",
+        "address",
+        "where",
+        "venue"
+      ],
+      "hi": [
+        "???",
+        "?????",
+        "???",
+        "????",
+        "jagah",
+        "sthan",
+        "pata",
+        "location",
+        "address",
+        "kahan"
+      ],
+      "or": [
+        "????",
+        "?????",
+        "?????",
+        "??????",
+        "jaga",
+        "sthana",
+        "thikana",
+        "keunthi",
+        "kouthi"
+      ]
+    },
+    "SHARE": {
+      "en": [
+        "share",
+        "sharing",
+        "send",
+        "distribute",
+        "tell others",
+        "pass"
+      ],
+      "hi": [
+        "????",
+        "??????",
+        "????",
+        "????",
+        "share",
+        "bantna",
+        "sajha",
+        "bhejo",
+        "share karo"
+      ],
+      "or": [
+        "?????",
+        "????????",
+        "???????",
+        "share",
+        "bantiba",
+        "pathantu",
+        "share kara"
+      ]
+    },
+    "BUSY": {
+      "en": [
+        "busy",
+        "occupied",
+        "no time",
+        "working hard",
+        "tight schedule"
+      ],
+      "hi": [
+        "??????",
+        "?????",
+        "????",
+        "??? ????",
+        "vyast",
+        "busy",
+        "biji",
+        "samay nahi",
+        "time nahi"
+      ],
+      "or": [
+        "??????",
+        "????",
+        "??? ?????",
+        "byasta",
+        "busy",
+        "samaya nahi",
+        "time nahi"
+      ]
+    },
+    "PLEASE": {
+      "en": [
+        "please",
+        "kindly",
+        "request",
+        "excuse me",
+        "pls",
+        "plz"
+      ],
+      "hi": [
+        "?????",
+        "??????",
+        "?????",
+        "?????",
+        "kripya",
+        "kripaya",
+        "please",
+        "plz",
+        "pls"
+      ],
+      "or": [
+        "??????",
+        "??????",
+        "dayakari",
+        "anurodha",
+        "please"
+      ]
+    },
+    "LEARN": {
+      "en": [
+        "learn",
+        "learning",
+        "learned",
+        "learnt",
+        "pick up",
+        "acquire"
+      ],
+      "hi": [
+        "?????",
+        "??? ???",
+        "??? ???",
+        "????",
+        "?????",
+        "sikhna",
+        "seekhna",
+        "sikh raha",
+        "sikha"
+      ],
+      "or": [
+        "??????",
+        "??????",
+        "??????",
+        "sikhiba",
+        "sikhuchi",
+        "sikhili"
+      ]
+    },
+    "REMEMBER": {
+      "en": [
+        "remember",
+        "remembered",
+        "recall",
+        "keep in mind",
+        "memorize",
+        "remind"
+      ],
+      "hi": [
+        "???",
+        "??? ??",
+        "??? ????",
+        "??? ???",
+        "yaad",
+        "yad",
+        "yaad hai",
+        "yaad rakhna"
+      ],
+      "or": [
+        "???",
+        "??? ???",
+        "??? ??",
+        "??? ??????",
+        "mane",
+        "mane achhi",
+        "mane rakha",
+        "mane padila"
+      ]
+    },
+    "WORK": {
+      "en": [
+        "work",
+        "working",
+        "job",
+        "office",
+        "task",
+        "duty",
+        "meeting",
+        "project"
+      ],
+      "hi": [
+        "???",
+        "?????",
+        "?????",
+        "????",
+        "?????",
+        "kaam",
+        "kam",
+        "naukri",
+        "office"
+      ],
+      "or": [
+        "???",
+        "???????",
+        "??????",
+        "????",
+        "kaama",
+        "kama",
+        "chakiri",
+        "office"
+      ]
+    },
+    "START": {
+      "en": [
+        "start",
+        "begin",
+        "starting",
+        "launch",
+        "commence",
+        "go ahead",
+        "turn on"
+      ],
+      "hi": [
+        "????",
+        "???? ???",
+        "????",
+        "???????",
+        "shuru",
+        "shuru karo",
+        "start",
+        "arambh"
+      ],
+      "or": [
+        "?????",
+        "????? ??",
+        "???????",
+        "arambha",
+        "arambha kara",
+        "start"
       ]
     }
   }

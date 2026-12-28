@@ -103,10 +103,13 @@
               <span id="audioModeBadge" class="badge bg-light text-dark border align-self-center">Idle</span>
             </div>
             <textarea id="speechText" rows="2" class="form-control form-control-sm mb-2" placeholder="Speak or type (e.g. NAMASTE GOOD MORNING THANK YOU)"></textarea>
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 align-items-center">
               <button id="btnPlayText" class="btn btn-success btn-sm flex-fill fw-semibold">
                 <i class="fa fa-play me-1"></i> Play
               </button>
+              <label class="form-check-label small text-muted d-flex align-items-center gap-1 mb-0" style="white-space:nowrap;cursor:pointer;" title="Offline audio read-back to verify what the avatar is signing">
+                <input id="chkVerifyTTS" type="checkbox" class="form-check-input mt-0"> Verify
+              </label>
               <button id="btnReset" class="btn btn-outline-secondary btn-sm" title="Reset Pose">
                 <i class="fa fa-refresh"></i>
               </button>
@@ -159,11 +162,11 @@
   <script src="assets/js/vendor/three.min.js"></script>
   <script src="assets/js/vendor/GLTFLoader.js"></script>
   <script src="assets/js/vendor/OrbitControls.js"></script>
-  <script src="assets/js/animations-fallback.js?v=23"></script>
-  <script src="assets/js/lexicon-data.js?v=13"></script>
-  <script src="assets/js/nlp-isl.js?v=13"></script>
-  <script src="assets/js/audio-arbiter.js?v=21"></script>
-  <script src="assets/js/avatar-engine.js?v=29"></script>
+  <script src="assets/js/animations-fallback.js?v=32"></script>
+  <script src="assets/js/lexicon-data.js?v=17"></script>
+  <script src="assets/js/nlp-isl.js?v=39"></script>
+  <script src="assets/js/audio-arbiter.js?v=34"></script>
+  <script src="assets/js/avatar-engine.js?v=31"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
       const dict = await SambhavAvatarEngine.fetchDictionary();
@@ -227,6 +230,7 @@
         if (res.unsupported && res.unsupported.length) parts.push("Unsupported: " + res.unsupported.join(", "));
         if (res.ambiguousWarnings && res.ambiguousWarnings.length) parts.push("Note: " + res.ambiguousWarnings.join(" "));
         document.getElementById("matchInfo").textContent = parts.join(" | ");
+        if (typeof speakVerifyGloss === "function" && res.gloss) speakVerifyGloss(res);
       });
       document.getElementById("btnPlayAll").addEventListener("click", () => {
         const all = Object.keys(dict.alphabets).sort().join(" ");
@@ -278,7 +282,290 @@
       let whisperHintShown = false;
 
       function getSelectedLang() {
-        return micLang.value === "or-IN" ? "or" : (micLang.value === "hi-IN" ? "hi" : "en");
+        const l = micLang.value === "or-IN" ? "or" : (micLang.value === "hi-IN" ? "hi" : "en");
+        window.SAMBHAV_ACTIVE_LANG = l;
+        return l;
+      }
+      getSelectedLang();
+
+      const chkVerifyTTS = document.getElementById("chkVerifyTTS");
+      let isSpeakingTTS = false;
+      let ttsCooldownUntil = 0;
+
+      // Natural human back-translation map (never reads robotic raw gloss tokens!)
+      const HUMAN_PHRASES = {
+        en: {
+          "GOOD MORNING": "Good morning.",
+          "GOOD AFTERNOON": "Good afternoon.",
+          "THANK YOU": "Thank you.",
+          "ARE YOU FINE": "Are you fine?",
+          "DONT UNDERSTAND": "I don't understand.",
+          "WHAT IS YOUR NAME": "What is your name?",
+          "I AM GOING TO SCHOOL": "I am going to school.",
+          NAMASTE: "Namaste.",
+          HELLO: "Hello.",
+          BYE: "Goodbye.",
+          WELCOME: "Welcome.",
+          SORRY: "Sorry.",
+          FOOD: "Food.",
+          WANT: "Want.",
+          I: "I",
+          ME: "Me",
+          YOU: "You",
+          GO: "going",
+          HOME: "home",
+          PERSON: "person",
+          TIME: "time",
+          HOSPITAL: "hospital",
+          WAIT: "Please wait.",
+          GOOD: "Good.",
+          BAD: "Bad.",
+          CORRECT: "That is correct.",
+          WRONG: "That is wrong.",
+          YES: "Yes.",
+          NO: "No.",
+          DONT: "Don't.",
+          UNDERSTAND: "I understand.",
+          WHAT: "What?",
+          HOW: "How?",
+          MUSIC: "Music is playing.",
+          LOVE: "Love.",
+          HAPPY: "I am happy.",
+          SAD: "Feeling sad.",
+          SLEEP: "Time to sleep.",
+          WATER: "I need water.",
+        },
+        hi: {
+          "GOOD MORNING": "शुभ प्रभात।",
+          "GOOD AFTERNOON": "शुभ दोपहर।",
+          "THANK YOU": "धन्यवाद।",
+          "ARE YOU FINE": "क्या आप ठीक हैं?",
+          "DONT UNDERSTAND": "मुझे समझ नहीं आया।",
+          "WHAT IS YOUR NAME": "आपका नाम क्या है?",
+          "I AM GOING TO SCHOOL": "मैं स्कूल जा रहा हूँ।",
+          NAMASTE: "नमस्ते।",
+          HELLO: "हैलो।",
+          BYE: "अलविदा।",
+          WELCOME: "स्वागत है।",
+          SORRY: "माफ कीजिए।",
+          FOOD: "खाना।",
+          WANT: "चाहिए।",
+          I: "मैं",
+          ME: "मेरा",
+          YOU: "आप",
+          GO: "जाना",
+          HOME: "घर",
+          PERSON: "व्यक्ति",
+          TIME: "समय",
+          HOSPITAL: "अस्पताल",
+          WAIT: "रुकिए।",
+          GOOD: "अच्छा।",
+          BAD: "बुरा।",
+          CORRECT: "सही है।",
+          WRONG: "गलत है।",
+          YES: "हाँ।",
+          NO: "नहीं।",
+          DONT: "मत करो।",
+          UNDERSTAND: "मैं समझ गया।",
+          WHAT: "क्या?",
+          HOW: "कैसे?",
+          MUSIC: "संगीत चल रहा है।",
+          LOVE: "प्यार।",
+          HAPPY: "खुशी।",
+          SAD: "दुखी।",
+          SLEEP: "नींद आ रही है।",
+          WATER: "पानी।",
+        },
+        or: {
+          "GOOD MORNING": "ଶୁଭ ସକାଳ।",
+          "GOOD AFTERNOON": "ଶୁଭ ଅପରାହ୍ନ।",
+          "THANK YOU": "ଧନ୍ୟବାଦ।",
+          "ARE YOU FINE": "ଆପଣ ଭଲ ଅଛନ୍ତି କି?",
+          "DONT UNDERSTAND": "ମୁଁ ବୁଝିଲି ନାହିଁ।",
+          "WHAT IS YOUR NAME": "ଆପଣଙ୍କ ନାମ କଣ?",
+          "I AM GOING TO SCHOOL": "ମୁଁ ସ୍କୁଲ ଯାଉଛି।",
+          NAMASTE: "ନମସ୍କାର।",
+          HELLO: "ହେଲୋ।",
+          BYE: "ବିଦାୟ।",
+          WELCOME: "ସ୍ୱାଗତ।",
+          SORRY: "କ୍ଷମା କରନ୍ତୁ।",
+          FOOD: "ଖାଦ୍ୟ।",
+          WANT: "ଦରକାର।",
+          I: "ମୁଁ",
+          ME: "ମୋର",
+          YOU: "ଆପଣ",
+          GO: "ଯାଉଛି",
+          HOME: "ଘର",
+          PERSON: "ଲୋକ",
+          TIME: "ସମୟ",
+          HOSPITAL: "ଡାକ୍ତରଖାନା",
+          WAIT: "ଟିକେ ରୁହନ୍ତୁ।",
+          GOOD: "ଭଲ।",
+          BAD: "ଖରାପ।",
+          CORRECT: "ଠିକ୍ ଅଛି।",
+          WRONG: "ଭୁଲ୍ ଅଛି।",
+          YES: "ହଁ।",
+          NO: "ନାହିଁ।",
+          DONT: "କରନ୍ତୁ ନାହିଁ।",
+          UNDERSTAND: "ମୁଁ ବୁଝିଲି।",
+          WHAT: "କଣ?",
+          HOW: "କେମିତି?",
+          MUSIC: "ସଙ୍ଗୀତ ବାଜୁଛି।",
+          LOVE: "ଭଲପାଇବା।",
+          HAPPY: "ଖୁସି।",
+          SAD: "ଦୁଃଖ।",
+          SLEEP: "ନିଦ ଲାଗୁଛି।",
+          WATER: "ପାଣି।",
+        },
+      };
+
+      function pickNaturalVoice(langCode) {
+        if (!("speechSynthesis" in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        const wantOr = langCode === "or";
+        const wantHi = langCode === "hi";
+        const prefs = [];
+        if (wantOr) {
+          prefs.push((v) => /^or(-IN)?/i.test(v.lang));
+          prefs.push((v) => /^hi(-IN)?/i.test(v.lang) && /natural|neural|google|online|swara|kalpana/i.test(v.name));
+          prefs.push((v) => /^hi(-IN)?/i.test(v.lang));
+        } else if (wantHi) {
+          prefs.push((v) => /^hi(-IN)?/i.test(v.lang) && /natural|neural|google|online|swara|kalpana/i.test(v.name));
+          prefs.push((v) => /^hi(-IN)?/i.test(v.lang));
+        }
+        prefs.push(
+          (v) => /^en-IN/i.test(v.lang) && /natural|neural|google|online|neerja|heera/i.test(v.name),
+          (v) => /^en-IN/i.test(v.lang),
+          (v) => /natural|neural|google/i.test(v.name) && /^en/i.test(v.lang),
+          (v) => /zira|samantha|aria|heera|neerja/i.test(v.name),
+          (v) => /^en/i.test(v.lang)
+        );
+        for (const test of prefs) {
+          const hit = voices.find(test);
+          if (hit) return hit;
+        }
+        return voices[0];
+      }
+
+      function titleCaseWord(w) {
+        const s = String(w || "").trim();
+        if (!s) return "";
+        return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+      }
+
+      function buildNaturalVerifySentence(nlpRes, langCode) {
+        if (!nlpRes || !nlpRes.sequence || !nlpRes.sequence.length) return { text: "", lang: "en" };
+        const seq = nlpRes.sequence;
+        const terms = seq.map((x) => x.term);
+        const has = (t) => terms.includes(t);
+
+        // Speak in selected language only if an OS/browser voice actually exists for it; otherwise clean English meaning
+        const voices = ("speechSynthesis" in window) ? (window.speechSynthesis.getVoices() || []) : [];
+        const hasTargetVoice =
+          (langCode === "or" && voices.some((v) => /^(or|hi)(-IN)?/i.test(v.lang))) ||
+          (langCode === "hi" && voices.some((v) => /^hi(-IN)?/i.test(v.lang))) ||
+          langCode === "en";
+        const useLang = hasTargetVoice ? langCode : "en";
+        const map = HUMAN_PHRASES[useLang] || HUMAN_PHRASES.en;
+
+        // Clean natural whole-sentence compositions (zero robotic gloss order!)
+        if (terms.length === 1 && map[terms[0]]) return { text: map[terms[0]], lang: useLang };
+        if (has("HOSPITAL") && has("GO")) {
+          if (useLang === "hi") return { text: "अस्पताल जा रहे हैं।", lang: useLang };
+          if (useLang === "or") return { text: "ଡାକ୍ତରଖାନା ଯାଉଛି।", lang: useLang };
+          return { text: "Going to the hospital.", lang: "en" };
+        }
+        if (has("HOME") && has("GO")) {
+          if (useLang === "hi") return { text: "घर जा रहे हैं।", lang: useLang };
+          if (useLang === "or") return { text: "ଘରକୁ ଯାଉଛି।", lang: useLang };
+          return { text: "Going home.", lang: "en" };
+        }
+        if (has("YOU") && has("FOOD")) {
+          if (useLang === "hi") return { text: "क्या आपने खाना खाया?", lang: useLang };
+          if (useLang === "or") return { text: "ଆପଣ ଖାଦ୍ୟ ଖାଇଛନ୍ତି କି?", lang: useLang };
+          return { text: "Did you have food?", lang: "en" };
+        }
+        if (has("ME") && has("FOOD")) {
+          if (useLang === "hi") return { text: "मुझे खाना चाहिए।", lang: useLang };
+          if (useLang === "or") return { text: "ମୋତେ ଭୋକ ଲାଗୁଛି।", lang: useLang };
+          return { text: "I want food.", lang: "en" };
+        }
+        if (has("I") && has("DONT UNDERSTAND")) return { text: map["DONT UNDERSTAND"], lang: useLang };
+        if (has("I") && has("UNDERSTAND")) return { text: map["UNDERSTAND"], lang: useLang };
+
+        // General natural builder: NEVER spells letters out — reads fingerspelled names as normal words!
+        const parts = seq.map((item) => {
+          if (item.type === "FINGERSPELL") {
+            return titleCaseWord(item.source || item.term);
+          }
+          return (map[item.term] || item.term.toLowerCase()).replace(/[.।?]+$/, "");
+        }).filter(Boolean);
+        return { text: parts.join(", ") + ".", lang: useLang };
+      }
+
+      let lastSpokenVerify = "";
+      let lastSpokenAtMs = 0;
+
+      function speakVerifyGloss(nlpResOrText) {
+        if (!chkVerifyTTS || !chkVerifyTTS.checked || !("speechSynthesis" in window)) return;
+        const langCode = getSelectedLang();
+        let spoken = "";
+        let speakLang = langCode;
+        if (nlpResOrText && typeof nlpResOrText === "object" && nlpResOrText.sequence) {
+          const built = buildNaturalVerifySentence(nlpResOrText, langCode);
+          spoken = built.text;
+          speakLang = built.lang;
+        } else {
+          spoken = String(nlpResOrText || "").replace(/\[|\]/g, "").replace(/\s+/g, " ").trim();
+        }
+        if (!spoken) return;
+        const nowMs = performance.now();
+        if (spoken.toLowerCase() === lastSpokenVerify && nowMs - lastSpokenAtMs < 2500) return;
+        lastSpokenVerify = spoken.toLowerCase();
+        lastSpokenAtMs = nowMs;
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(spoken);
+          const v = pickNaturalVoice(speakLang);
+          if (v) {
+            utt.voice = v;
+            utt.lang = v.lang;
+          } else {
+            utt.lang = speakLang === "or" ? "or-IN" : (speakLang === "hi" ? "hi-IN" : "en-IN");
+          }
+          utt.rate = 0.94;
+          utt.pitch = 1.04;
+          utt.volume = 0.85;
+          isSpeakingTTS = true;
+          utt.onend = () => {
+            isSpeakingTTS = false;
+            ttsCooldownUntil = performance.now() + 550;
+          };
+          utt.onerror = () => {
+            isSpeakingTTS = false;
+            ttsCooldownUntil = performance.now() + 300;
+          };
+          window.speechSynthesis.speak(utt);
+        } catch (_) {
+          isSpeakingTTS = false;
+        }
+      }
+
+      async function tryPythonNLPFallback(rawText) {
+        try {
+          const resp = await fetch("api/nlp.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: rawText, lang: getSelectedLang() }),
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          if (data && data.success && data.concept && !data.is_oov) {
+            return data;
+          }
+        } catch (_) {}
+        return null;
       }
 
       function flushLiveChunk(chunkText) {
@@ -289,6 +576,17 @@
           const infoParts = ["Live: " + res.gloss];
           if (res.fingerspelled && res.fingerspelled.length) infoParts.push("Spelled(fast): " + res.fingerspelled.join(", "));
           matchInfo.textContent = infoParts.join(" | ");
+          speakVerifyGloss(res);
+          // If rule-based lexicon missed every token, ask trained Python ML NLP (offline, ~3ms)
+          if ((!res.matched || !res.matched.length) && res.fingerspelled && res.fingerspelled.length) {
+            tryPythonNLPFallback(clean).then((ml) => {
+              if (!ml || !ml.concept) return;
+              const isPhrase = Boolean(dict.phrases && dict.phrases[ml.concept]);
+              engine.playSingle(ml.concept, isPhrase ? "PHRASE" : "WORD");
+              matchInfo.textContent = `ML (${Math.round(ml.confidence * 100)}%): ${ml.concept}`;
+              speakVerifyGloss(ml.back_translation || ml.concept);
+            });
+          }
         }
       }
 
@@ -354,19 +652,20 @@
             micState.className = "badge bg-danger";
             audioStatus.textContent = "Microphone permission blocked in browser.";
           } else if (ev.error === "language-not-supported") {
-            // Chrome desktop often lacks or-IN — auto-switch to hi-IN phonetic capture,
-            // which our Devanagari-to-Odia NLP bridge maps straight to Odia ISL signs!
+            // Works identically on Chrome & Edge: if native or-IN isn't shipped, seamlessly bridge via hi-IN
             if (recognition.lang === "or-IN") {
               recognition.lang = "hi-IN";
-              audioStatus.textContent = "Browser lacks native or-IN — using Hindi phonetic mode for Odia.";
+              audioStatus.textContent = "Odia live (HI phonetic bridge active).";
               setTimeout(() => {
                 if (micActive && micEngine === "web") {
                   try { recognition.start(); } catch (_) {}
                 }
-              }, 200);
+              }, 80);
+            } else {
+              switchToOfflineWhisper("Using local Whisper mic for " + micLang.options[micLang.selectedIndex].text + ".");
             }
-          } else if (ev.error === "network") {
-            switchToOfflineWhisper("No internet detected — switched seamlessly to offline Whisper mic.");
+          } else if (ev.error === "network" || ev.error === "audio-capture") {
+            switchToOfflineWhisper("Switched to local Whisper mic (no browser cloud needed).");
           }
         };
         recognition.onend = () => {
@@ -377,7 +676,7 @@
             setTimeout(() => {
               if (!micActive || micEngine !== "web") return;
               try { recognition.start(); } catch (_) {}
-            }, 180);
+            }, 150);
           } else if (!micActive && !micBusy) {
             micState.textContent = "Off";
             micState.className = "badge bg-secondary";
@@ -385,6 +684,7 @@
         };
         recognition.onresult = (event) => {
           if (micEngine !== "web") return;
+          if (isSpeakingTTS || performance.now() < ttsCooldownUntil) return;
           if (interimTimer) { clearTimeout(interimTimer); interimTimer = null; }
 
           // 1) Rebuild textbox cleanly from sessionBaseText + results[] — NEVER duplicates!
@@ -396,7 +696,7 @@
           const sessionText = allParts.join(" ").trim();
           speechBox.value = sessionBaseText ? (sessionBaseText + " " + sessionText).trim() : sessionText;
 
-          // 2) Flush ONLY unseen words per utterance index (punctuation/capitalization changes cannot cause repeats!)
+          // 2) Flush unseen words smoothly (preserves full Hindi/Odia script accuracy without chopping syllables!)
           let hasPendingInterim = false;
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
@@ -413,8 +713,7 @@
               }
             } else {
               hasPendingInterim = true;
-              // Flush smoothly during long sentences (4+ new words, hold back trailing unstable word)
-              if (words.length - sent >= 4) {
+              if (words.length - sent >= 5) {
                 const upto = words.length - 1;
                 const delta = words.slice(sent, upto).join(" ");
                 flushedWordsByIdx.set(i, upto);
@@ -423,7 +722,7 @@
             }
           }
 
-          // 3) Flush remaining interim words cleanly after a 700ms pause
+          // 3) Flush trailing phrase cleanly after a 600ms pause
           if (hasPendingInterim) {
             const resultsRef = event.results;
             interimTimer = setTimeout(() => {
@@ -440,7 +739,7 @@
                   flushLiveChunk(words.slice(sent).join(" "));
                 }
               }
-            }, 700);
+            }, 600);
           }
         };
       }
@@ -548,6 +847,19 @@
               const [lbl, cls] = map[st.mode] || ["Idle", "bg-light text-dark border"];
               audioModeBadge.textContent = lbl;
               audioModeBadge.className = "badge align-self-center " + cls;
+              const nowMs = performance.now();
+              if (st.mode === "MUSIC_IGNORED" && !isSpeakingTTS) {
+                if (!window._musicSinceMs) window._musicSinceMs = nowMs;
+                if (nowMs - window._musicSinceMs > 2200 && (!window._lastMusicSignMs || nowMs - window._lastMusicSignMs > 10000)) {
+                  window._lastMusicSignMs = nowMs;
+                  if (dict.words && dict.words.MUSIC) {
+                    engine.playSingle("MUSIC", "WORD");
+                    matchInfo.textContent = "♪ Music playing";
+                  }
+                }
+              } else {
+                window._musicSinceMs = 0;
+              }
               if (st.mode === "IDLE" && arbiter && !arbiter.intRunning) {
                 btnShareAudio.className = "btn btn-outline-primary btn-sm flex-fill";
                 btnShareAudio.innerHTML = '<i class="fa fa-volume-up me-1"></i> Share Audio';
@@ -560,12 +872,14 @@
             onExternalChunk: (blob) => {
               // Only send mic chunks to local Whisper when running in offline fallback mode!
               if (micEngine !== "whisper" || (!micActive && !micBusy)) return;
+              if (isSpeakingTTS || performance.now() < ttsCooldownUntil) return;
               if (micQueue.length >= 2) micQueue.shift();
               micQueue.push(blob);
               pumpMicQueue();
             },
             onInternalChunk: (blob) => {
               if (!arbiter || !arbiter.intRunning || arbiter.intPaused || micActive) return;
+              if (isSpeakingTTS || performance.now() < ttsCooldownUntil) return;
               if (internalQueue.length >= 2) internalQueue.shift();
               internalQueue.push(blob);
               pumpInternalQueue();
@@ -574,6 +888,7 @@
         : null;
 
       micLang.addEventListener("change", () => {
+        getSelectedLang();
         internalQueue = [];
         lastInternalText = "";
         if (recognition) {

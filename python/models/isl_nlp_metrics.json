@@ -1,0 +1,278 @@
+{
+  "model_deployed": "LogisticRegression",
+  "best_macro_f1_model": "LogisticRegression",
+  "model_size_kb": 2836.4,
+  "total_samples": 2767,
+  "train_samples": 2213,
+  "test_samples": 554,
+  "num_classes": 33,
+  "language_counts": {
+    "en": 668,
+    "or": 907,
+    "hi": 1192
+  },
+  "models": {
+    "LogisticRegression": {
+      "accuracy": 0.6715,
+      "macro_f1": 0.6525,
+      "weighted_f1": 0.6704,
+      "precision_macro": 0.6828,
+      "recall_macro": 0.6421,
+      "cv5_macro_f1_mean": 0.6694,
+      "cv5_macro_f1_std": 0.0185,
+      "train_seconds": 39.05,
+      "latency_ms": 1.94
+    },
+    "LinearSVC": {
+      "accuracy": 0.6733,
+      "macro_f1": 0.6523,
+      "weighted_f1": 0.6687,
+      "precision_macro": 0.6594,
+      "recall_macro": 0.6609,
+      "cv5_macro_f1_mean": 0.6544,
+      "cv5_macro_f1_std": 0.0123,
+      "train_seconds": 3.62,
+      "latency_ms": 2.43
+    },
+    "ComplementNB": {
+      "accuracy": 0.6083,
+      "macro_f1": 0.554,
+      "weighted_f1": 0.5948,
+      "precision_macro": 0.567,
+      "recall_macro": 0.5694,
+      "cv5_macro_f1_mean": 0.5723,
+      "cv5_macro_f1_std": 0.0163,
+      "train_seconds": 1.07,
+      "latency_ms": 4.61
+    }
+  },
+  "per_language": {
+    "or": {
+      "label": "Odia",
+      "test_samples": 189,
+      "accuracy": 0.6825,
+      "macro_f1": 0.6304,
+      "weighted_f1": 0.6734
+    },
+    "hi": {
+      "label": "Hindi",
+      "test_samples": 236,
+      "accuracy": 0.7288,
+      "macro_f1": 0.6867,
+      "weighted_f1": 0.7251
+    },
+    "en": {
+      "label": "English",
+      "test_samples": 129,
+      "accuracy": 0.5504,
+      "macro_f1": 0.4691,
+      "weighted_f1": 0.5381
+    }
+  },
+  "noisy_stress_test": {
+    "samples": 308,
+    "accuracy": 0.5584,
+    "weighted_f1": 0.5725
+  },
+  "per_class": {
+    "ARE YOU FINE": {
+      "precision": 0.7143,
+      "recall": 0.9524,
+      "f1": 0.8163,
+      "support": 21
+    },
+    "BAD": {
+      "precision": 0.5333,
+      "recall": 0.4211,
+      "f1": 0.4706,
+      "support": 19
+    },
+    "BYE": {
+      "precision": 0.6667,
+      "recall": 0.3636,
+      "f1": 0.4706,
+      "support": 11
+    },
+    "CORRECT": {
+      "precision": 0.8,
+      "recall": 0.5714,
+      "f1": 0.6667,
+      "support": 14
+    },
+    "DONT": {
+      "precision": 0.6667,
+      "recall": 0.7143,
+      "f1": 0.6897,
+      "support": 14
+    },
+    "DONT UNDERSTAND": {
+      "precision": 0.7308,
+      "recall": 0.8261,
+      "f1": 0.7755,
+      "support": 23
+    },
+    "FOOD": {
+      "precision": 0.8056,
+      "recall": 0.7838,
+      "f1": 0.7945,
+      "support": 37
+    },
+    "GO": {
+      "precision": 0.7838,
+      "recall": 0.8788,
+      "f1": 0.8286,
+      "support": 33
+    },
+    "GOOD": {
+      "precision": 0.5,
+      "recall": 0.3478,
+      "f1": 0.4103,
+      "support": 23
+    },
+    "GOOD AFTERNOON": {
+      "precision": 0.5714,
+      "recall": 0.8,
+      "f1": 0.6667,
+      "support": 5
+    },
+    "GOOD MORNING": {
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333,
+      "support": 6
+    },
+    "HELLO": {
+      "precision": 0.7,
+      "recall": 0.6364,
+      "f1": 0.6667,
+      "support": 11
+    },
+    "HOME": {
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6,
+      "support": 12
+    },
+    "HOSPITAL": {
+      "precision": 0.5556,
+      "recall": 0.5,
+      "f1": 0.5263,
+      "support": 20
+    },
+    "HOW": {
+      "precision": 0.8333,
+      "recall": 0.625,
+      "f1": 0.7143,
+      "support": 8
+    },
+    "I": {
+      "precision": 0.3333,
+      "recall": 0.1667,
+      "f1": 0.2222,
+      "support": 6
+    },
+    "I AM GOING TO SCHOOL": {
+      "precision": 0.8286,
+      "recall": 0.8788,
+      "f1": 0.8529,
+      "support": 33
+    },
+    "ME": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "NAMASTE": {
+      "precision": 0.6,
+      "recall": 0.375,
+      "f1": 0.4615,
+      "support": 8
+    },
+    "NO": {
+      "precision": 0.75,
+      "recall": 0.9231,
+      "f1": 0.8276,
+      "support": 13
+    },
+    "PERSON": {
+      "precision": 0.3478,
+      "recall": 0.6154,
+      "f1": 0.4444,
+      "support": 39
+    },
+    "SORRY": {
+      "precision": 0.9231,
+      "recall": 1.0,
+      "f1": 0.96,
+      "support": 12
+    },
+    "THANK YOU": {
+      "precision": 0.9,
+      "recall": 0.8182,
+      "f1": 0.8571,
+      "support": 11
+    },
+    "TIME": {
+      "precision": 0.3667,
+      "recall": 0.3929,
+      "f1": 0.3793,
+      "support": 28
+    },
+    "UNDERSTAND": {
+      "precision": 0.9545,
+      "recall": 0.7241,
+      "f1": 0.8235,
+      "support": 29
+    },
+    "WAIT": {
+      "precision": 0.7727,
+      "recall": 0.68,
+      "f1": 0.7234,
+      "support": 25
+    },
+    "WANT": {
+      "precision": 0.7857,
+      "recall": 0.6875,
+      "f1": 0.7333,
+      "support": 16
+    },
+    "WELCOME": {
+      "precision": 0.6154,
+      "recall": 0.7273,
+      "f1": 0.6667,
+      "support": 11
+    },
+    "WHAT": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571,
+      "support": 8
+    },
+    "WHAT IS YOUR NAME": {
+      "precision": 1.0,
+      "recall": 0.9231,
+      "f1": 0.96,
+      "support": 13
+    },
+    "WRONG": {
+      "precision": 0.7273,
+      "recall": 0.6154,
+      "f1": 0.6667,
+      "support": 13
+    },
+    "YES": {
+      "precision": 0.5385,
+      "recall": 0.4667,
+      "f1": 0.5,
+      "support": 15
+    },
+    "YOU": {
+      "precision": 0.6429,
+      "recall": 0.6923,
+      "f1": 0.6667,
+      "support": 13
+    }
+  },
+  "total_pipeline_seconds": 45.08
+}
